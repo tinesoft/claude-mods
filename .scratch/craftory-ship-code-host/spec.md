@@ -1,6 +1,6 @@
 # Craftory Ship reads the code host
 
-Status: ready-for-agent
+Status: resolved
 
 Source: an ask-matt thread on what the Ship phase should run when the tracker is a Local one but the repo is on GitHub (or GitLab, or CodeCommit). It builds on the Ship evidence and the tracker adapters in Craftory. The commit `fix(craftory): show no command on a Flow row whose phase has none` already stopped the Flow tab showing `/pr` on Ship's row.
 
