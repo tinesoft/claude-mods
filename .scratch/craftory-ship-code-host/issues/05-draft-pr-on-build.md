@@ -6,10 +6,10 @@ Spec: `.scratch/craftory-ship-code-host/spec.md`
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `automation.draftPrOnBuild` exists, defaults to `false`, and is shown in Settings › Automation
-- [ ] With it on and the conditions met, Build's command arguments are the spec reference followed by the draft-PR request; the request names no CLI, and names no base when the default branch is unknown
-- [ ] With it off, on an unknown host, on CodeCommit, or with a GitHub or GitLab tracker, Build's arguments are unchanged
-- [ ] Harness tests on a Local tracker with a GitHub remote: the Build card's command with the setting on and off; with a GitHub tracker the setting adds nothing; with an unknown remote it adds nothing
-- [ ] The README's settings table lists it
+- [x] `automation.draftPrOnBuild` exists, defaults to `false`, and is shown in Settings › Automation
+- [x] With it on and the conditions met, Build's command arguments are the spec reference followed by the draft-PR request; the request names no CLI, and names no base when the default branch is unknown
+- [x] With it off, on an unknown host, on CodeCommit, or with a GitHub or GitLab tracker, Build's arguments are unchanged
+- [x] Harness tests on a Local tracker with a GitHub remote: the Build card's command with the setting on and off; with a GitHub tracker the setting adds nothing; with an unknown remote it adds nothing
+- [x] The README's settings table lists it
