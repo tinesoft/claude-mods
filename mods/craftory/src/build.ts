@@ -56,6 +56,12 @@ export const budgetFor = (config: CraftoryConfig, record: AgentRecord | undefine
 
 export const budgetK = (budget: number) => `${Math.round(budget / 1000)}k`
 
+/** Whether `name` is one `agentName` gives the ticket: `craftory-<ref>-<slug>`, perhaps `-<n>`. */
+export function isCraftoryName(name: string, ref: IssueRef, title: string): boolean {
+  const base = agentName(ref, title, new Set())
+  return name === base || new RegExp(`^${escape(base)}-\\d+$`).test(name)
+}
+
 export function agentName(ref: IssueRef, title: string, taken: ReadonlySet<string>): string {
   const base = `craftory-${refSlug(ref)}-${slugify(title, 4, 32)}`.replace(/-$/, '')
   if (!taken.has(base)) return base
@@ -186,7 +192,9 @@ export function throttleReason(
 
 export const integrationContext = (args: { branch: string; from: string | null; folder: string }) =>
   `Craftory: use \`${args.branch}\` as the integration branch (create it from \`${args.from ?? 'the current branch'}\` if it does not exist); ` +
-  `implementer worktrees live under \`${withSlash(args.folder)}\`.`
+  `start each implementer with \`isolation: "worktree"\`, and Craftory seats it in a worktree under \`${withSlash(args.folder)}\`. ` +
+  'If a call is refused and asked to be issued again with a changed input, issue exactly that input: it keeps the seat. ' +
+  'An implementer started any other way runs in this checkout.'
 
 export const pausedReason = (ticket: IssueRef) =>
   `Build is paused in Craftory. Do not start ${ticket}; wait until the user resumes it, and do not call Agent for ${ticket} before then.`
@@ -206,6 +214,10 @@ const duplicateReason = (ticket: IssueRef) =>
  * for a worktree (`isolation: 'worktree'`, as implement-spec step 4 instructs) while Build runs
  * and names a ticket of the active feature. Mergers and explorers name tickets too but ask for
  * no worktree, so they pass untouched.
+ *
+ * A call that already carries the name Craftory gives that ticket's implementer is the steered
+ * input re-issued: auto mode refuses an input a hook changed and has the model issue it again,
+ * without `isolation` and under a new tool_use_id. It is an implementer too, and keeps its name.
  */
 export function decideSpawn(args: {
   call: AgentCall
@@ -222,10 +234,12 @@ export function decideSpawn(args: {
   kept?: Readonly<Record<IssueRef, Pick<AgentRecord, 'worktree' | 'branch'>>>
 }): SpawnDecision {
   const { call, ledger, config, isBuildRunning, tickets, integrationBranch } = args
-  if (!isBuildRunning || call.isolation !== 'worktree') return { kind: 'pass' }
+  if (!isBuildRunning) return { kind: 'pass' }
   const row = ticketOf(call, tickets)
   if (row === undefined) return { kind: 'pass' }
   const ticket = row.issue.ref
+  const isReissue = call.name !== undefined && isCraftoryName(call.name, ticket, row.issue.title)
+  if (call.isolation !== 'worktree' && !isReissue) return { kind: 'pass' }
   const deny = (reason: string, isQueued = false): SpawnDecision => ({
     kind: 'deny',
     reason,
@@ -249,7 +263,7 @@ export function decideSpawn(args: {
     ...Object.values(ledger.runs).map(run => run.name),
     ...Object.values(ledger.pending).map(seat => seat.plan.name),
   ])
-  const name = agentName(ticket, row.issue.title, taken)
+  const name = isReissue ? call.name! : agentName(ticket, row.issue.title, taken)
   const plan = seatPlan({ config, ref: ticket, title: row.issue.title, name, integrationBranch })
   const kept = args.kept?.[ticket]
   return {
