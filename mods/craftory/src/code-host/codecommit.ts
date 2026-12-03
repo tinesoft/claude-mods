@@ -1,9 +1,9 @@
 import type { PullRequest } from '../../types'
-import { isSafeRef } from '../git'
 import { parseIssueRef } from '../tracker/refs'
 import { isRecord } from '../tracker/rows'
 import type { Read, ReadResult } from '../tracker'
 import type { CodeHostAdapter, CodeHostContext, HostRemote } from './index'
+import { parseJson, branchToRead } from './read'
 
 type CodeCommitRemote = Extract<HostRemote, { kind: 'codecommit' }>
 
@@ -53,14 +53,6 @@ const aws = (remote: CodeCommitRemote, ...args: string[]): Read => ({
 const flag = (argv: readonly string[], name: string) => {
   const at = argv.indexOf(name)
   return at === -1 ? undefined : argv[at + 1]
-}
-
-function parseJson(stdout: string): unknown {
-  try {
-    return JSON.parse(stdout)
-  } catch {
-    return undefined
-  }
 }
 
 type Ran = Extract<ReadResult, { kind: 'run' }>
@@ -129,9 +121,6 @@ export function parseDefaultBranch(stdout: string): string | null {
   return name ? name : null
 }
 
-const integrationBranch = (ctx: CodeHostContext) =>
-  ctx.branch !== null && isSafeRef(ctx.branch) ? ctx.branch : null
-
 /**
  * The next round of reads: the repository and the open PR ids; then each open PR; with none from
  * the branch, the closed PR ids the cap leaves room for; then each of those. Nothing once a round
@@ -139,7 +128,7 @@ const integrationBranch = (ctx: CodeHostContext) =>
  */
 function plan(ctx: CodeHostContext, previous: readonly ReadResult[]): Read[] {
   const remote = remoteOf(ctx)
-  const branch = integrationBranch(ctx)
+  const branch = branchToRead(ctx)
   const list = (status: Status, max: number) =>
     aws(
       remote,
@@ -188,7 +177,7 @@ export const codecommit: CodeHostAdapter = {
   plan,
   parse: (ctx, results) => {
     const remote = remoteOf(ctx)
-    const branch = integrationBranch(ctx)
+    const branch = branchToRead(ctx)
     const repo = ran(results, 'get-repository')[0]
     return {
       pr: branch === null ? null : match(results, remote, branch),

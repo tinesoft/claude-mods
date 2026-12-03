@@ -1,21 +1,11 @@
 import type { IssueRef, PullRequest } from '../../types'
-import { isSafeRef } from '../git'
 import { isRecord } from '../tracker/rows'
 import type { CodeHostAdapter } from './index'
+import { parseJson, text, branchToRead } from './read'
 
 export const mrViewArgv = (branch: string) => ['glab', 'mr', 'view', branch, '-F', 'json'] as const
 
 export const repoViewArgv = ['glab', 'repo', 'view', '-F', 'json'] as const
-
-const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
-
-function parseJson(stdout: string): unknown {
-  try {
-    return JSON.parse(stdout)
-  } catch {
-    return undefined
-  }
-}
 
 /** GitLab's MR states as Craftory's: a locked MR is one no longer taking changes, so closed. */
 const STATES: Record<string, PullRequest['state']> = {
@@ -61,8 +51,7 @@ export const gitlab: CodeHostAdapter = {
   recognise: url => (GITLAB_REMOTE.test(url) ? { kind: 'gitlab' } : null),
   plan: (ctx, previous) => {
     if (previous.length > 0) return []
-    // a branch git would read as an option is never handed to glab
-    const branch = ctx.branch !== null && isSafeRef(ctx.branch) ? ctx.branch : null
+    const branch = branchToRead(ctx)
     return [
       ...(branch === null ? [] : [{ kind: 'run' as const, argv: mrViewArgv(branch) }]),
       { kind: 'run', argv: repoViewArgv },
