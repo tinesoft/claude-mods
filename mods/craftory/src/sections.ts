@@ -846,7 +846,7 @@ const AUTOMATION_ROWS: readonly SettingsRow[] = [
   toggle(
     'deny-hard-gates',
     'Hard gates',
-    'Refuses instead of asking, everywhere: a gated phase typed, called by Claude or pressed in the rail or pane (no Run anyway), edits in your checkout on an integration branch, and gh pr create or glab mr create until Review is done. Turns on the rules below. Anything Craftory cannot read lets the call through.',
+    'Refuses instead of asking, everywhere: a gated phase typed, called by Claude or pressed in the rail or pane (no Run anyway), edits in your checkout on an integration branch, and gh pr create, glab mr create or aws codecommit create-pull-request until Review is done. Turns on the rules below. Anything Craftory cannot read lets the call through.',
     c => c.deny.hardGates,
     on => ({ deny: { hardGates: on } }),
   ),
