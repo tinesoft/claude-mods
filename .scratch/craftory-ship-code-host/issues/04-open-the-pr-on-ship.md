@@ -6,10 +6,10 @@ Spec: `.scratch/craftory-ship-code-host/spec.md`
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A new action beside the existing `write-pr` one, sharing its request path: ask for context, then run `pr` with arguments naming the integration branch and the default branch (no base named when the default branch is unknown), plus the context
-- [ ] Ship's card has the **Open the PR** primary only when Review is done, the Code host is known and the PR is null
-- [ ] Ship's Flow row carries the same button as the card
-- [ ] Harness tests on a GitHub remote: the button is absent before Review is done, absent with an unknown or no remote, absent once a PR exists (where the rewrite button shows), present otherwise; pressing it runs `mattpocock-skills:pr` with the expected arguments; dismissing the context prompt runs nothing
-- [ ] The README's Ship row mentions **Open the PR**
+- [x] A new action beside the existing `write-pr` one, sharing its request path: ask for context, then run `pr` with arguments naming the integration branch and the default branch (no base named when the default branch is unknown), plus the context
+- [x] Ship's card has the **Open the PR** primary only when Review is done, the Code host is known and the PR is null
+- [x] Ship's Flow row carries the same button as the card
+- [x] Harness tests on a GitHub remote: the button is absent before Review is done, absent with an unknown or no remote, absent once a PR exists (where the rewrite button shows), present otherwise; pressing it runs `mattpocock-skills:pr` with the expected arguments; dismissing the context prompt runs nothing
+- [x] The README's Ship row mentions **Open the PR**
