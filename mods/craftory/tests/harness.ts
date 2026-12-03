@@ -30,6 +30,8 @@ export type WorldOptions = {
   store?: Record<string, unknown>
   gh?: (argv: readonly string[]) => { exitCode: number; stdout: string } | undefined
   aws?: (argv: readonly string[]) => { exitCode: number; stdout: string } | undefined
+  /** What `glab` answers; unanswered, a `glab` call falls to `shell`, then fails as not found. */
+  glab?: (argv: readonly string[]) => { exitCode: number; stdout: string } | undefined
   now?: number
   shell?: (
     argv: readonly string[],
@@ -280,6 +282,10 @@ export const world = (on: On, options: WorldOptions = {}) => {
     if (a === 'claude' && b === 'plugin' && c === 'install') {
       const outcome = options.install ?? { exitCode: 0, stderr: '' }
       return done(outcome.exitCode, '', outcome.stderr)
+    }
+    if (a === 'glab') {
+      const answer = options.glab?.(e.argv)
+      if (answer) return done(answer.exitCode, answer.stdout)
     }
     const shelled =
       a === 'claude' || a === 'gh' || a === 'aws' ? undefined : options.shell?.(e.argv, e.init?.cwd)
