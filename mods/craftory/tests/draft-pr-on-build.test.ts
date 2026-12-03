@@ -79,6 +79,33 @@ test('Local tracker with no remote, setting on: Build asks for the spec alone', 
   expect(await buildCommand($)).toBe(`r: /implement-spec ${SPEC}`)
 })
 
+test('Local tracker on GitLab, setting on: Build asks for a draft PR into the default branch', async ($, on) => {
+  featureWorld(on, {
+    remote: 'git@gitlab.com:acme/app.git',
+    files: { '.craftory/config.json': JSON.stringify({ automation: { draftPrOnBuild: true } }) },
+    glab: argv =>
+      argv[1] === 'repo' && argv[2] === 'view'
+        ? { exitCode: 0, stdout: JSON.stringify({ default_branch: 'develop' }) }
+        : { exitCode: 1, stdout: '' },
+  })
+  expect(await buildCommand($)).toBe(`r: /implement-spec ${SPEC} and open a draft PR into develop`)
+})
+
+test('GitLab tracker on GitLab, setting on: the tracker already closes work through PRs, so nothing is added', async ($, on) => {
+  featureWorld(on, {
+    remote: 'git@gitlab.com:acme/app.git',
+    files: {
+      '.craftory/config.json': JSON.stringify({ automation: { draftPrOnBuild: true } }),
+      'docs/agents/issue-tracker.md': '# Issue tracker: GitLab\n',
+    },
+    glab: argv =>
+      argv[1] === 'repo' && argv[2] === 'view'
+        ? { exitCode: 0, stdout: JSON.stringify({ default_branch: 'develop' }) }
+        : { exitCode: 1, stdout: '' },
+  })
+  expect(await buildCommand($)).not.toContain('draft')
+})
+
 test('Local tracker on CodeCommit, setting on: CodeCommit has no drafts, so nothing is added', async ($, on) => {
   featureWorld(on, {
     remote: 'codecommit::eu-west-1://app',
