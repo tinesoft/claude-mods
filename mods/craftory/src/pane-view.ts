@@ -115,12 +115,12 @@ export function flowRows(flow: Flow): FlowRowView[] {
         }
       }
     })()
-    const command = view.command ?? spec.helpers[0]
     return {
       phase: view.phase,
       n: spec.n,
       label: spec.label,
-      command: command === undefined ? '' : `/${command}`,
+      // Helpers are model-invoked, never typed, so a phase with no command shows none
+      command: view.command === null ? '' : `/${view.command}`,
       state: s.kind,
       result,
       ...(ACTIONABLE.has(s.kind) && { buttons: phaseButtons(view, flow) }),

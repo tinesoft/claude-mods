@@ -63,8 +63,9 @@ for (const surface of ['terminal', 'desktop', 'mobile'] as const) {
       '/retro',
     ])
       expect(words).toContain(command)
-    expect(words).toContain('/code-review')
-    expect(words).toContain('/pr')
+    // Review and Ship have no command, and their helpers are never typed
+    expect(words).not.toContain('/code-review')
+    expect(words).not.toContain('/pr')
     expect(words).toContain('Export invoices as CSV · 3 of 7 phases done')
     expect(words).toContain('Written: .scratch/csv/spec.md')
     expect(words).toContain(PHASES.build.why)
