@@ -9,10 +9,12 @@
  */
 import type { PullRequest, TrackerKind } from '../../types'
 import type { Read, ReadResult } from '../tracker'
+import { codecommit } from './codecommit'
 import { github } from './github'
 
 /** The host a remote URL names, with whatever its adapter needs from the URL to read it. */
-export type HostRemote = { kind: 'github' }
+export type HostRemote =
+  { kind: 'github' } | { kind: 'codecommit'; region: string; repo: string; profile?: string }
 
 export type CodeHostKind = HostRemote['kind']
 
@@ -40,7 +42,7 @@ export type CodeHostAdapter = {
   touches: (command: string) => boolean
 }
 
-const ADAPTERS: Record<CodeHostKind, CodeHostAdapter> = { github }
+const ADAPTERS: Record<CodeHostKind, CodeHostAdapter> = { github, codecommit }
 
 export const NO_ANSWER: CodeHostAnswer = { pr: null, defaultBranch: null }
 

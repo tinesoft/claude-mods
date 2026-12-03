@@ -104,20 +104,47 @@ export function editDenial({
 
 /** What a refused `Bash` call would have sent out for review: a ready pull request or merge request. */
 export type ReviewOutflow =
-  'gh pr create' | 'gh pr ready' | 'glab mr create' | 'glab mr update --ready'
+  | 'gh pr create'
+  | 'gh pr ready'
+  | 'glab mr create'
+  | 'glab mr update --ready'
+  | 'aws codecommit create-pull-request'
 
 /** `env`-style words that sit before the real command and change nothing about it. */
 const WRAPPERS = new Set(['rtk', 'command', 'sudo', 'env', 'time', 'nohup', 'exec'])
 
 const quoted = (word: string) => /^['"]/.test(word)
 
+/** `aws` global options that take a value, which may sit before the service name. */
+const AWS_VALUED = new Set([
+  '--region',
+  '--profile',
+  '--output',
+  '--endpoint-url',
+  '--query',
+  '--color',
+])
+
+/** The service and operation of an `aws` call, past any global options: `[service, operation]`. */
+function awsCommand(args: readonly string[]): string[] {
+  const words: string[] = []
+  for (let i = 0; i < args.length && words.length < 2; i++) {
+    const word = args[i]!
+    if (word.startsWith('-')) {
+      if (AWS_VALUED.has(word)) i++
+    } else words.push(word)
+  }
+  return words
+}
+
 /**
  * The pull request or merge request this shell command would put up for review, or null.
  *
  * Best-effort and deliberately narrow, like `removalTargets`: it reads each `&&`, `||`, `;`, `|`
  * and newline segment, skips `VAR=value` words and wrappers such as `rtk` and `sudo`, and matches
- * `gh pr create`, `gh pr ready`, `glab mr create` (also `new`) and `glab mr update --ready`.
- * A draft is let through, since Build opens one. Text inside quotes, `echo` arguments and
+ * `gh pr create`, `gh pr ready`, `glab mr create` (also `new`), `glab mr update --ready` and
+ * `aws codecommit create-pull-request`. A draft is let through, since Build opens one; CodeCommit
+ * has no drafts, so its PR is always caught. Text inside quotes, `echo` arguments and
  * `gh api` or `glab api` calls are not followed.
  */
 export function reviewOutflow(command: string): ReviewOutflow | null {
@@ -141,6 +168,11 @@ export function reviewOutflow(command: string): ReviewOutflow | null {
       if ((action === 'create' || action === 'new') && !isDraft) return 'glab mr create'
       if (action === 'update' && flags.some(f => /^(?:--ready|--draft=false)$/.test(f)))
         return 'glab mr update --ready'
+    }
+    if (tool === 'aws') {
+      const [service, operation] = awsCommand([group, action, ...rest].filter(w => w !== undefined))
+      if (service === 'codecommit' && operation === 'create-pull-request')
+        return 'aws codecommit create-pull-request'
     }
   }
   return null

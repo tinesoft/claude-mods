@@ -29,6 +29,7 @@ export type WorldOptions = {
   version?: string
   store?: Record<string, unknown>
   gh?: (argv: readonly string[]) => { exitCode: number; stdout: string } | undefined
+  aws?: (argv: readonly string[]) => { exitCode: number; stdout: string } | undefined
   now?: number
   shell?: (
     argv: readonly string[],
@@ -280,11 +281,16 @@ export const world = (on: On, options: WorldOptions = {}) => {
       const outcome = options.install ?? { exitCode: 0, stderr: '' }
       return done(outcome.exitCode, '', outcome.stderr)
     }
-    const shelled = a === 'claude' || a === 'gh' ? undefined : options.shell?.(e.argv, e.init?.cwd)
+    const shelled =
+      a === 'claude' || a === 'gh' || a === 'aws' ? undefined : options.shell?.(e.argv, e.init?.cwd)
     if (shelled && 'deny' in shelled) return shelled
     if (shelled) return done(shelled.exitCode, shelled.stdout ?? '', shelled.stderr ?? '')
     if (a === 'gh') {
       const answer = options.gh?.(e.argv)
+      if (answer) return done(answer.exitCode, answer.stdout)
+    }
+    if (a === 'aws') {
+      const answer = options.aws?.(e.argv)
       if (answer) return done(answer.exitCode, answer.stdout)
     }
     return { deny: `${a}: not found` }

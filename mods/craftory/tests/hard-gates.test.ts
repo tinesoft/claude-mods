@@ -49,6 +49,12 @@ test('reviewOutflow finds a ready PR or MR through the usual wrappers', () => {
     ['glab mr create --fill', 'glab mr create'],
     ['glab mr new', 'glab mr create'],
     ['rtk glab mr update 3 --ready', 'glab mr update --ready'],
+    [
+      'aws codecommit create-pull-request --title x --targets t',
+      'aws codecommit create-pull-request',
+    ],
+    ['AWS_PROFILE=dev aws codecommit create-pull-request', 'aws codecommit create-pull-request'],
+    ['aws --region eu-west-1 codecommit create-pull-request', 'aws codecommit create-pull-request'],
   ]
   for (const [command, want] of found) expect(reviewOutflow(command)).toBe(want)
 })
@@ -69,6 +75,10 @@ test('reviewOutflow lets drafts, reads and plain text through', () => {
     'git commit -m "gh pr create"',
     'gh issue create',
     'gh api repos/o/r/pulls',
+    'aws codecommit list-pull-requests --repository-name app',
+    'aws codecommit get-pull-request --pull-request-id 6',
+    'echo "aws codecommit create-pull-request"',
+    'aws s3 ls',
     '',
   ]
   for (const command of passed) expect(reviewOutflow(command)).toBeNull()
@@ -93,6 +103,17 @@ test('hardGates refuses gh pr create and glab mr create until Review is done', a
   expect((await bash($, 'rtk glab mr create')).deny).toBe(REVIEW_NOT_DONE('glab mr create'))
   expect((await bash($, 'gh pr ready 4')).deny).toContain('Craftory denied gh pr ready')
   expect(w.calls.some(c => c.tool === 'Bash')).toBe(false)
+})
+
+test('hardGates refuses aws codecommit create-pull-request until Review is done', async ($, on) => {
+  featureWorld(on, { files: hard() })
+  await startSession($)
+  expect((await bash($, 'aws codecommit create-pull-request --title x')).deny).toBe(
+    REVIEW_NOT_DONE('aws codecommit create-pull-request'),
+  )
+  expect(await bash($, 'aws codecommit list-pull-requests --repository-name app')).toEqual({
+    result: 'ran',
+  })
 })
 
 test('hardGates lets a draft PR, a read and unrelated Bash calls through', async ($, on) => {
@@ -123,6 +144,7 @@ test('hardGates lets gh pr create through once Build and Review are done', async
   await skillPrompt($, 'code-review')
   await turnComplete($)
   expect(await bash($, 'gh pr create --fill')).toEqual({ result: 'ran' })
+  expect(await bash($, 'aws codecommit create-pull-request --title x')).toEqual({ result: 'ran' })
 })
 
 test('hardGates fails open: an invalid config.json refuses nothing', async ($, on) => {
