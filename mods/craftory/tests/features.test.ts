@@ -264,7 +264,6 @@ const tracker = (issues: Issue[]): TrackerSnapshot => ({
   kind: 'local',
   rich: true,
   issues,
-  pr: null,
   at: 0,
   problem: null,
 })

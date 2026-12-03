@@ -168,7 +168,6 @@ export const spec: TrackerSpec = {
       rich: true,
       issues: issues.sort(byNumber),
       maps,
-      pr: null,
       at: ctx.now,
       problem: problems.length > 0 ? problems.join('; ') : null,
     }

@@ -31,7 +31,8 @@ import { activeKey, activeRecord, recordChange } from './features'
 import { currentFlow, everyFlow } from './flow'
 import { addNotice, removeNotices } from './notices'
 import { pluginOf, readText, repoFacts, repoSnapshot, writableContext, writeRepoFile } from './repo'
-import { trackerKindOf, trackerOf } from './tracker'
+import { prOf } from './code-host'
+import { trackerKindOf } from './tracker'
 
 const firedState = atom({ plugin: 'craftory', key: 'automationsFired' } as const, [])
 const handoffRunState = atom({ plugin: 'craftory', key: 'handoffRun' } as const, null)
@@ -88,12 +89,12 @@ export async function noteMainStep(
  * the Feature as it is raised, answered or not.
  */
 export async function noteMergedPr($: EngineInterface) {
-  const [key, record, tracker] = await Promise.all([activeKey($), activeRecord($), trackerOf($)])
-  if (key === null || record === null || !tracker?.rich || !isMergedPrOf(record, tracker.pr)) return
+  const [key, record, pr] = await Promise.all([activeKey($), activeRecord($), prOf($)])
+  if (key === null || record === null || !isMergedPrOf(record, pr)) return
   if (record.shippedAt === undefined)
     await recordChange($, key, { kind: 'shipped', at: isoOf(await $.clock.now()) })
   if (!(await repoFacts($)).config.automation.retroOnPr) return
-  if (isRetroDue(record, tracker.pr) && (await raiseAutomation($, retroNotice(key))))
+  if (isRetroDue(record, pr) && (await raiseAutomation($, retroNotice(key))))
     await recordChange($, key, { kind: 'retro-offered' })
 }
 

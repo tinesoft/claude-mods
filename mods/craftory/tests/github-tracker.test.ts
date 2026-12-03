@@ -8,8 +8,6 @@ import {
   dependenciesArgv,
   listIssuesArgv,
   parseIssueList,
-  parsePr,
-  prViewArgv,
   subIssuesArgv,
 } from '../src/tracker/github'
 import { bodyEdges } from '../src/tracker/refs'
@@ -65,7 +63,6 @@ test('gh argv are builders, not strings to split', () => {
     '--paginate',
   ])
   expect(dependenciesArgv(44)[2]).toBe('repos/{owner}/{repo}/issues/44/dependencies/blocked_by')
-  expect(prViewArgv('feat/csv')).toContain('feat/csv')
 })
 
 test('a spec is found by its template headings, because to-spec applies no spec label', () => {
@@ -123,35 +120,12 @@ test('sub-issues make tickets of their spec, dependencies replace the edges', ()
   expect(blocked.find(i => i.ref === '#47')?.blockedBy).toEqual(['#44'])
 })
 
-test('a pull request is parsed, a missing one is null', () => {
-  expect(
-    parsePr(
-      JSON.stringify({
-        number: 50,
-        url: 'https://github.com/acme/app/pull/50',
-        headRefName: 'feat/csv',
-        baseRefName: 'main',
-        isDraft: true,
-        state: 'OPEN',
-      }),
-    ),
-  ).toEqual({
-    ref: '#50',
-    url: 'https://github.com/acme/app/pull/50',
-    branch: 'feat/csv',
-    base: 'main',
-    isDraft: true,
-    state: 'open',
-  })
-  expect(parsePr('no pull requests found')).toBeNull()
-})
-
 test('the whole read: list, then sub-issues, then dependencies, through the executor', async () => {
   const ctx: ReadContext = {
     config: DEFAULT_CONFIG,
     labels: DEFAULT_LABELS,
     now: 9,
-    focus: { specs: ['#42' as IssueRef], branch: 'feat/csv' },
+    focus: { specs: ['#42' as IssueRef] },
   }
   const asked: string[] = []
   const snapshot = await readTracker(TRACKERS.github!, ctx, async reads =>
@@ -161,17 +135,12 @@ test('the whole read: list, then sub-issues, then dependencies, through the exec
       asked.push(argv.slice(1, 3).join(' '))
       const done = (stdout: string) => ({ kind: 'run' as const, argv, exitCode: 0, stdout })
       if (argv[1] === 'issue') return done(LIST)
-      if (argv[1] === 'pr')
-        return done(
-          '{"number":50,"url":"u","headRefName":"feat/csv","baseRefName":"main","isDraft":true,"state":"OPEN"}',
-        )
       if (argv[2]?.endsWith('/sub_issues')) return done('[{"number":44},{"number":47}]')
       return done('[{"number":43}]')
     }),
   )
   expect(asked).toEqual([
     'issue list',
-    'pr view',
     'api repos/{owner}/{repo}/issues/42/sub_issues',
     'api repos/{owner}/{repo}/issues/47/dependencies/blocked_by',
     'api repos/{owner}/{repo}/issues/43/dependencies/blocked_by',
@@ -179,7 +148,6 @@ test('the whole read: list, then sub-issues, then dependencies, through the exec
   ])
   expect(snapshot).toMatchObject({ kind: 'github', rich: true, problem: null, at: 9 })
   if (!snapshot.rich) throw new Error('rich')
-  expect(snapshot.pr?.isDraft).toBe(true)
   expect(snapshot.issues.find(i => i.ref === '#47')).toMatchObject({
     parent: '#42',
     blockedBy: ['#43'],
@@ -206,15 +174,4 @@ test('only gh and git push commands refresh the GitHub tracker', () => {
   expect(touches('git push -u origin feat/x')).toBe(true)
   expect(touches('ls docs')).toBe(false)
   expect(TRACKERS.github!.touches(ctx, { name: 'Write', path: 'docs/issues/1-a.md' })).toBe(false)
-})
-
-test('a branch that git would read as an option is never handed to gh pr view', () => {
-  const ctx: ReadContext = {
-    config: DEFAULT_CONFIG,
-    labels: DEFAULT_LABELS,
-    now: 9,
-    focus: { specs: ['#42' as IssueRef], branch: '--web' },
-  }
-  const reads = TRACKERS.github!.plan(ctx, [])
-  expect(reads.some(r => r.kind === 'run' && r.argv[1] === 'pr')).toBe(false)
 })

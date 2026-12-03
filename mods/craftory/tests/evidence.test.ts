@@ -110,7 +110,7 @@ const githubSnapshot = (stubs: Stub[]): TrackerSnapshot => {
     const stub = stubs.find(s => `#${s.n}` === i.ref)!
     return { ...i, blockedBy: (stub.blockedBy ?? []).map(n => `#${n}` as IssueRef) }
   })
-  return { kind: 'github', rich: true, issues, pr: null, at: 5, problem: null }
+  return { kind: 'github', rich: true, issues, at: 5, problem: null }
 }
 
 const TRACKERS_UNDER_TEST = { local: localSnapshot, github: githubSnapshot } as const

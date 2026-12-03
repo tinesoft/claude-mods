@@ -1,5 +1,6 @@
 import { type EngineInterface, type Timer } from 'claude-code'
 import { samePath, moveNotices } from '../../src/build'
+import { touchesCodeHost } from '../../src/code-host'
 import { configOf } from '../../src/config'
 import { featureOf } from '../../src/features'
 import { type ReadContext, TRACKERS } from '../../src/tracker'
@@ -14,6 +15,7 @@ import { cleanupInputs, gitOf, loadGit, refreshFeatureDiff } from './git'
 import { ledgerOf, stopForConflict } from './ledger'
 import { addNotice } from './notices'
 import { loadRepo, repoFacts, repoSnapshot, sh } from './repo'
+import { loadCodeHost } from './code-host'
 import { loadTracker, trackerKindOf } from './tracker'
 
 const REFRESH_DEBOUNCE_MS = 800
@@ -28,23 +30,25 @@ let gitTimer: Timer | undefined
 const told = new Map<string, string>()
 
 export async function readContext($: EngineInterface, repo: RepoSnapshot): Promise<ReadContext> {
-  const [features, drafts, active] = await Promise.all([featuresOf($), draftsOf($), activeKey($)])
-  const feature = featureOf(active, features, drafts)
-  const record = feature?.kind === 'specced' ? feature.record : null
+  const features = await featuresOf($)
   return {
     config: configOf(repo.config),
     labels: (repo.setup.state === 'ok' ? repo.setup.value.triage : null) ?? DEFAULT_LABELS,
     now: await $.clock.now(),
-    focus: {
-      specs: Object.values(features).map(f => f.spec),
-      branch: record?.integrationBranch || null,
-    },
+    focus: { specs: Object.values(features).map(f => f.spec) },
     remoteWeb: (await gitOf($))?.remote?.webUrl ?? null,
     ...(repo.setup.state === 'ok' &&
       repo.setup.value.tracker.kind === 'other' && {
         otherDescription: repo.setup.value.tracker.description,
       }),
   }
+}
+
+/** The active Feature's integration branch, whose PR the Code host reads; null with none. */
+async function activeBranch($: EngineInterface): Promise<string | null> {
+  const [features, drafts, active] = await Promise.all([featuresOf($), draftsOf($), activeKey($)])
+  const feature = featureOf(active, features, drafts)
+  return (feature?.kind === 'specced' && feature.record.integrationBranch) || null
 }
 
 /** Re-reads what skills and the user write on disk: repo docs and config, and the feature records. */
@@ -56,7 +60,11 @@ export async function refreshFiles($: EngineInterface) {
 export async function refreshTracker($: EngineInterface) {
   const repo = await repoSnapshot($)
   if (repo === null) return
-  if (!(await loadTracker($, repo, await readContext($, repo)))) return
+  const [read] = await Promise.all([
+    loadTracker($, repo, await readContext($, repo)),
+    loadCodeHost($, repo, await activeBranch($)),
+  ])
+  if (!read) return
   await bindDrafts($)
   await cleanupMerged($)
   await noteMergedPr($)
@@ -75,10 +83,12 @@ export function scheduleRefresh($: EngineInterface) {
   refreshTimer = $.clock.after(REFRESH_DEBOUNCE_MS, () => void refreshAll($))
 }
 
+/** Whether a tool call may have changed what the tracker or the Code host reads. */
 export async function touchesTracker(
   $: EngineInterface,
   tool: { name: string; command?: string; path?: string },
 ) {
+  if (touchesCodeHost(tool)) return true
   const repo = await repoSnapshot($)
   if (repo === null) return false
   return TRACKERS[trackerKindOf(repo)]?.touches(await readContext($, repo), tool) === true

@@ -48,7 +48,7 @@ export async function wayfinderOfferOf(
   })
 }
 
-function executeReads($: EngineInterface, reads: readonly Read[]) {
+export function executeReads($: EngineInterface, reads: readonly Read[]) {
   return Promise.all(
     reads.map(async (item): Promise<ReadResult> => {
       switch (item.kind) {

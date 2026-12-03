@@ -287,7 +287,6 @@ export type TrackerSnapshot =
       rich: true
       issues: Issue[]
       maps?: WayMap[]
-      pr: PullRequest | null
       at: Millis
       problem: string | null
     }
@@ -801,6 +800,8 @@ declare module 'claude-code' {
     craftory: {
       repo: RepoSnapshot | null
       tracker: TrackerSnapshot | null
+      /** The Code host's last answer for the active Feature: its integration branch's PR and the default branch. */
+      codeHost: { pr: PullRequest | null; defaultBranch: string | null }
       git: GitSnapshot | null
       features: Record<string, FeatureRecord>
       drafts: Record<string, DraftFeature>

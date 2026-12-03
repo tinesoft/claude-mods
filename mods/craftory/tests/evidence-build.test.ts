@@ -45,11 +45,10 @@ const pr = (over: Partial<PullRequest> = {}): PullRequest => ({
   ...over,
 })
 
-const tracker = (issues: Issue[], pull: PullRequest | null = null): TrackerSnapshot => ({
+const tracker = (issues: Issue[]): TrackerSnapshot => ({
   kind: 'github',
   rich: true,
   issues: [issue(42), ...issues],
-  pr: pull,
   at: 5,
   problem: null,
 })
@@ -92,6 +91,7 @@ const feature = (
 const flowOf = (args: {
   feature: Feature
   tracker: TrackerSnapshot
+  pr?: PullRequest | null
   running?: Partial<Running>
   build?: BuildLedger
   tokenBudget?: number
@@ -106,6 +106,7 @@ const flowOf = (args: {
       },
     },
     tracker: args.tracker,
+    pr: args.pr ?? null,
     build: args.build ?? null,
     running: args.running
       ? {
@@ -250,7 +251,7 @@ test('a review marked done by the person is done', () => {
 
 test('Ship is done when the pull request from the integration branch is ready for review', () => {
   const shipOf = (pull: PullRequest | null) =>
-    view(flowOf({ feature: feature(EARLIER), tracker: tracker(BUILT, pull) }), 'ship')
+    view(flowOf({ feature: feature(EARLIER), tracker: tracker(BUILT), pr: pull }), 'ship')
   expect(shipOf(null).blockers).toEqual(['no pull request yet'])
   expect(shipOf(pr()).blockers).toEqual(['the pull request is still a draft'])
   expect(shipOf(pr()).artifact).toBe('#60 (draft)')
@@ -267,7 +268,7 @@ test('Ship is done when the pull request from the integration branch is ready fo
 test('Retro is done when retro ended after Ship with ranked suggestions', () => {
   const retroOf = (retro: PhaseMark, pull: PullRequest | null) =>
     view(
-      flowOf({ feature: feature({ ...EARLIER, retro }), tracker: tracker(BUILT, pull) }),
+      flowOf({ feature: feature({ ...EARLIER, retro }), tracker: tracker(BUILT), pr: pull }),
       'retro',
     )
   const ready = pr({ isDraft: false })
@@ -293,7 +294,8 @@ test('a retro that finished before its suggestions were read stays done', () => 
   const legacy = view(
     flowOf({
       feature: feature({ ...EARLIER, retro: { ranAt: AT(50), endedAt: AT(55) } }),
-      tracker: tracker(BUILT, pr({ isDraft: false })),
+      tracker: tracker(BUILT),
+      pr: pr({ isDraft: false }),
     }),
     'retro',
   )
