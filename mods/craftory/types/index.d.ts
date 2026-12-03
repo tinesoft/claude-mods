@@ -241,6 +241,9 @@ export type Issue = {
   location: string
 }
 
+/** The Code host behind the `origin` remote, when Craftory knows it. */
+export type CodeHostKind = 'github' | 'gitlab' | 'codecommit'
+
 export type PullRequest = {
   ref: IssueRef
   url: string
@@ -807,7 +810,11 @@ declare module 'claude-code' {
        * default branch, and which host `origin` names (null with none Craftory reads; the answer
        * may be empty either way).
        */
-      codeHost: { pr: PullRequest | null; defaultBranch: string | null; host: string | null }
+      codeHost: {
+        pr: PullRequest | null
+        defaultBranch: string | null
+        host: CodeHostKind | null
+      }
       git: GitSnapshot | null
       features: Record<string, FeatureRecord>
       drafts: Record<string, DraftFeature>
