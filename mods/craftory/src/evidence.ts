@@ -77,7 +77,7 @@ export type FlowInput = {
   feature: Feature
   config: CraftoryConfig
   tracker: TrackerSnapshot | null
-  /** The integration branch's PR as the Code host answers it; none when left out. */
+  /** The active Feature's PR as the Code host answers it; a Feature gets it only from its own integration branch. */
   pr?: PullRequest | null
   /** The Code host behind `origin`, with its default branch; null or left out when none is known. */
   codeHost?: { defaultBranch: string | null } | null
@@ -281,6 +281,12 @@ export const isSelfEntry = (feature: Feature): boolean =>
   feature.record.origin === 'issue' &&
   feature.record.entry === 'build'
 
+/** The PR when it comes from the Feature's integration branch: the Code host reads only the active one's. */
+const prFrom = (feature: Feature, pr: PullRequest | null): PullRequest | null =>
+  pr !== null && feature.kind === 'specced' && pr.branch === feature.record.integrationBranch
+    ? pr
+    : null
+
 export function factsOf({ feature, config, tracker, pr, running, build }: FlowInput): Facts {
   const issues = tracker?.rich ? tracker.issues : []
   const specRef = feature.kind === 'specced' ? feature.record.spec : null
@@ -302,7 +308,7 @@ export function factsOf({ feature, config, tracker, pr, running, build }: FlowIn
     })),
     marks: feature.kind === 'draft' ? feature.draft.marks : feature.record.marks,
     runningPhase: live,
-    pr: pr ?? null,
+    pr: prFrom(feature, pr ?? null),
     liveAgents: Object.values(build?.runs ?? {}).filter(r => r.status === 'running').length,
     hasTrackerEvidence: tracker?.rich ?? true,
     tokenBudget: config.worktrees.tokenBudget,
