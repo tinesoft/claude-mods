@@ -5,6 +5,7 @@ import {
   draftPrRequest,
   NO_ANSWER,
   readCodeHost,
+  recogniseRemote,
 } from '../../src/code-host'
 import type { PullRequest, RepoSnapshot } from '../../types'
 import { remoteUrl, repoFacts } from './repo'
@@ -20,7 +21,10 @@ export async function prOf($: EngineInterface): Promise<PullRequest | null> {
   return (await read($, codeHostState)).pr
 }
 
-/** The known Code host and its default branch, null when unread; null for the whole host when none is known. */
+/**
+ * The Code host `origin` names and its default branch (null when unread); null when `origin` names
+ * none Craftory knows, even while a GitHub or GitLab tracker's host is read for its PR.
+ */
 export async function codeHostOf(
   $: EngineInterface,
 ): Promise<{ kind: string; defaultBranch: string | null } | null> {
@@ -40,10 +44,12 @@ export async function buildRequestOf($: EngineInterface): Promise<string | null>
 
 /** Re-reads the active Feature's PR and the default branch from the host behind `origin`. */
 export async function loadCodeHost($: EngineInterface, repo: RepoSnapshot, branch: string | null) {
-  const remote = codeHostFor(await remoteUrl($), trackerKindOf(repo))
+  const url = await remoteUrl($)
+  const host = codeHostFor(url, trackerKindOf(repo))
   const answer: CodeHostAnswer =
-    remote === null
+    host === null
       ? NO_ANSWER
-      : await readCodeHost({ remote, branch }, reads => executeReads($, reads))
-  await update($, codeHostState, () => ({ ...answer, host: remote?.kind ?? null }))
+      : await readCodeHost({ remote: host, branch }, reads => executeReads($, reads))
+  // Read through the tracker's host on any remote, but known only when `origin` names it
+  await update($, codeHostState, () => ({ ...answer, host: recogniseRemote(url)?.kind ?? null }))
 }

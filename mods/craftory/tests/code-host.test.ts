@@ -50,6 +50,8 @@ const local = (
     remote?: string | null
     config?: Record<string, unknown>
     reviewed?: boolean
+    /** The issue tracker's name; Local when left out. */
+    tracker?: string
     world?: WorldOptions
   } = {},
 ) => {
@@ -63,6 +65,9 @@ const local = (
       '.craftory/config.json': JSON.stringify({
         phases: { ship: { gate: true } },
         ...options.config,
+      }),
+      ...(options.tracker && {
+        'docs/agents/issue-tracker.md': `# Issue tracker: ${options.tracker}\n`,
       }),
       ...(options.reviewed && {
         '.craftory/features/csv.json': featureJson({
@@ -215,6 +220,21 @@ for (const [name, remote] of [
     expect(ship).not.toContain(OPEN_THE_PR)
     expect(ship).toContain('Mark done')
     expect(await (await shipCard($)).find({ key: 'primary' })).toBeUndefined()
+  })
+}
+
+for (const tracker of ['GitHub', 'GitLab'] as const) {
+  test(`Review done with a ${tracker} tracker on an unknown remote: Ship offers no Open the PR`, async ($, on) => {
+    local(on, null, {
+      reviewed: true,
+      remote: 'git@git.acme.io:acme/app.git',
+      tracker,
+      world: { glab: () => ({ exitCode: 0, stdout: '[]' }) },
+    })
+    await startSession($)
+    const { ship } = await rows($)
+    expect(ship).not.toContain(OPEN_THE_PR)
+    expect(ship).toContain('Mark done')
   })
 }
 
