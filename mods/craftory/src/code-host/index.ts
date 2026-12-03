@@ -11,10 +11,13 @@ import type { PullRequest, TrackerKind } from '../../types'
 import type { Read, ReadResult } from '../tracker'
 import { codecommit } from './codecommit'
 import { github } from './github'
+import { gitlab } from './gitlab'
 
 /** The host a remote URL names, with whatever its adapter needs from the URL to read it. */
 export type HostRemote =
-  { kind: 'github' } | { kind: 'codecommit'; region: string; repo: string; profile?: string }
+  | { kind: 'github' }
+  | { kind: 'gitlab' }
+  | { kind: 'codecommit'; region: string; repo: string; profile?: string }
 
 export type CodeHostKind = HostRemote['kind']
 
@@ -42,7 +45,7 @@ export type CodeHostAdapter = {
   touches: (command: string) => boolean
 }
 
-const ADAPTERS: Record<CodeHostKind, CodeHostAdapter> = { github, codecommit }
+const ADAPTERS: Record<CodeHostKind, CodeHostAdapter> = { github, gitlab, codecommit }
 
 export const NO_ANSWER: CodeHostAnswer = { pr: null, defaultBranch: null }
 
@@ -60,10 +63,11 @@ export function recogniseRemote(url: string | null): HostRemote | null {
 /**
  * The Code host to read: the one `origin` names or, when it names none Craftory knows, the
  * tracker's own host, as a GitHub tracker read its PR through `gh` whatever the remote looked like
- * (a GitHub Enterprise clone, say).
+ * (a GitHub Enterprise clone, say), and a GitLab tracker reads its MR through `glab` the same way.
  */
 export function codeHostFor(url: string | null, tracker: TrackerKind): HostRemote | null {
-  return recogniseRemote(url) ?? (tracker === 'github' ? { kind: 'github' } : null)
+  if (tracker === 'github' || tracker === 'gitlab') return recogniseRemote(url) ?? { kind: tracker }
+  return recogniseRemote(url)
 }
 
 export async function readCodeHost(

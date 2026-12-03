@@ -104,7 +104,7 @@ _Avoid_: Agent (when you mean the one for a specific Ticket)
 The branch of a Feature that every Ticket merges into and that the PR is made from.
 
 **Code host**:
-The service behind the `origin` remote that holds the Integration branch's pull request: GitHub or AWS CodeCommit for now. Craftory reads the PR there, whatever the issue tracker is, and Ship is done once that PR is ready for review or merged. A remote on a host Craftory does not know, no remote, or a host CLI that is missing or logged out leaves Ship to be marked done.
+The service behind the `origin` remote that holds the Integration branch's pull request: GitHub, GitLab (where it is a merge request) or AWS CodeCommit. Craftory reads the PR there, whatever the issue tracker is, and Ship is done once that PR is ready for review or merged. A remote on a host Craftory does not know, no remote, or a host CLI that is missing or logged out leaves Ship to be marked done.
 _Avoid_: Forge, remote (when you mean the service), tracker (it holds issues, not the PR)
 
 **Ticket branch**:
