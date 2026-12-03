@@ -38,6 +38,8 @@ export type WorldOptions = {
   /** Esc on every question: nothing is answered, including "Anything to add". */
   dismissAsk?: boolean
   spawn?: (e: { tool_use_id: string; cwd?: string }) => { agentId: string } | { deny: string }
+  /** Core refuses a tool call with this reason, as auto mode refuses an input a hook changed. */
+  refuse?: (e: Record<string, unknown>) => string | undefined
   usage?: (e: { agentId?: string; index: number }) => {
     input_tokens: number
     output_tokens: number
@@ -140,6 +142,8 @@ export const world = (on: On, options: WorldOptions = {}) => {
   on('ui.status', (_$, e) => (statuses.push(e.text), { value: undefined }))
   on('tool.call', (_$, e) => {
     calls.push({ ...e })
+    const refusal = options.refuse?.({ ...e })
+    if (refusal !== undefined) return { deny: refusal }
     if (e.tool === 'AskUserQuestion') {
       const question = (e as unknown as { questions: { question: string }[] }).questions[0]!
         .question

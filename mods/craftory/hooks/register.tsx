@@ -470,8 +470,10 @@ export const register: Register = (on, options) => {
     if (decision.kind === 'pass') return next(e)
     if (decision.kind === 'deny') return { deny: decision.reason }
     const forget = () => forgetSeat($, e.tool_use_id)
+    // An input already as steered goes on untouched: auto mode refuses one a hook changed.
+    const isSteered = e.isolation === undefined && e.name === decision.name
     try {
-      const result = await next({ ...withoutIsolation(e), name: decision.name })
+      const result = await next(isSteered ? e : { ...withoutIsolation(e), name: decision.name })
       if (result.deny !== undefined || result.isError === true) await forget()
       return result
     } catch (error) {

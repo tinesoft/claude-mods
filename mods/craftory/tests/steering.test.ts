@@ -133,7 +133,7 @@ test('a typed implement-spec tells the model which branch to integrate on and wh
   const { w } = await building(on, $)
   const result = await submit($, '/mattpocock-skills:implement-spec csv')
   expect(result.context).toEqual([
-    'Craftory: use `feat/csv` as the integration branch (create it from `main` if it does not exist); implementer worktrees live under `.claude/worktrees/`.',
+    'Craftory: use `feat/csv` as the integration branch (create it from `main` if it does not exist); start each implementer with `isolation: "worktree"`, and Craftory seats it in a worktree under `.claude/worktrees/`. If a call is refused and asked to be issued again with a changed input, issue exactly that input: it keeps the seat. An implementer started any other way runs in this checkout.',
   ])
   expect(w.submitted.at(-1)!.context).toHaveLength(1)
 })
@@ -339,4 +339,42 @@ test('a stale record from another session does not hold a slot', async ($, on) =
   for (const [n, title] of TICKETS.slice(0, 3)) {
     expect((await start($, n, title)).deny).toBeUndefined()
   }
+})
+
+// Auto mode reviews the Agent input before hooks run, and refuses one a hook changed, asking for
+// the changed input once more. The re-issue carries no `isolation` and has a new tool_use_id.
+const AUTO_MODE =
+  'The server-side auto mode classifier gave no verdict for Agent: a hook changed this call’s input after auto mode reviewed it. Issue the Agent call once more with exactly that input.'
+
+test('an implementer re-issued as steered after auto mode refused the rewrite is seated in its worktree', async ($, on) => {
+  const { w } = await building(on, $, {
+    refuse: e => (e.tool === 'Agent' && e.tool_use_id === 'tu43' ? AUTO_MODE : undefined),
+  })
+  const first = await call($, agentCall(43, 'Export button'))
+  expect(first.deny).toContain('auto mode')
+  const steered = w.calls.find(c => c.tool_use_id === 'tu43')!
+  const reissue = Object.fromEntries(Object.entries(steered).filter(([k]) => k !== 'tool_use_id'))
+  const again = await call($, { ...reissue, tool_use_id: 'tu43b' })
+  expect(again.deny).toBeUndefined()
+  const reached = w.calls.find(c => c.tool_use_id === 'tu43b')!
+  expect(reached).toEqual({ ...reissue, tool_use_id: 'tu43b' })
+  await spawn($, '43b' as never)
+  expect(w.spawns.at(-1)).toMatchObject({
+    tool_use_id: 'tu43b',
+    cwd: '/repo/.claude/worktrees/csv-01-export-button',
+  })
+})
+
+test('a steered call auto mode refused holds no slot: three refused, the fourth still starts', async ($, on) => {
+  const { w } = await building(on, $, {
+    refuse: e =>
+      e.tool === 'Agent' && e.isolation === undefined && /^tu4[345]$/.test(String(e.tool_use_id))
+        ? AUTO_MODE
+        : undefined,
+  })
+  for (const [n, title] of TICKETS.slice(0, 3)) {
+    expect((await call($, agentCall(n, title))).deny).toContain('auto mode')
+  }
+  expect((await call($, agentCall(46, 'Email the CSV'))).deny).toBeUndefined()
+  expect(w.calls.filter(c => c.tool === 'Agent')).toHaveLength(4)
 })
