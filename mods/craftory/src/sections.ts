@@ -816,6 +816,13 @@ const AUTOMATION_ROWS: readonly SettingsRow[] = [
     on => ({ automation: { archiveOnShip: on } }),
   ),
   toggle(
+    'auto-draft-pr-on-build',
+    'Ask for a draft PR on Build',
+    'Build’s /implement-spec asks for a draft PR into the default branch, which it marks ready at its close-out, so Ship turns done without a press. Only on GitHub or GitLab, with a tracker that doesn’t already close work through PRs.',
+    c => au(c).draftPrOnBuild,
+    on => ({ automation: { draftPrOnBuild: on } }),
+  ),
+  toggle(
     'auto-handoff',
     'Write a handoff before the context window runs out',
     'At 80% of the context window, condense the session so a fresh one can pick up the ticket.',

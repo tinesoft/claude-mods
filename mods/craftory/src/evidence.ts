@@ -85,6 +85,8 @@ export type FlowInput = {
   build?: BuildLedger | null
   /** Each phase's dollar spend against its budget; a phase left out has none. */
   budgets?: Partial<Record<PhaseId, BudgetStanding>>
+  /** What Build asks after the spec reference, such as a draft PR; none when left out. */
+  buildRequest?: string | null
 }
 
 export type Facts = {
@@ -380,6 +382,8 @@ export function deriveFlow(input: FlowInput): Flow {
   const spec = facts.spec
   const specRef = feature.kind === 'specced' ? feature.record.spec : ''
   const specArg = spec === null || specRef === '' ? specRef : argFor([spec], specRef as IssueRef)
+  const buildArg =
+    input.buildRequest && specArg !== '' ? `${specArg} ${input.buildRequest}` : specArg
   // Over budget is how a live phase looks; where the flow stands (next, current) is unchanged
   const shownOf = (phase: PhaseId): PhaseState => {
     const state = states[phase]
@@ -395,7 +399,7 @@ export function deriveFlow(input: FlowInput): Flow {
       phase === 'build' && isSelfEntry(feature)
         ? PHASES.build.commands[1]
         : (config.phases[phase].command ?? null),
-    args: phase === 'tickets' || phase === 'build' ? specArg : '',
+    args: phase === 'tickets' ? specArg : phase === 'build' ? buildArg : '',
     artifact: evidence[phase].artifact ?? null,
     blockers: blockersOf(phase),
     canMarkDone: canMark(facts, phase) && OPEN_FOR_MARK.has(states[phase].kind),

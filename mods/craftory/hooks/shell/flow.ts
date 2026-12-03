@@ -65,7 +65,7 @@ import {
 import { pluginOf, repoFacts } from './repo'
 import { budgetStandingsOf, featureSpendOf, moveDraftSpend, overrunNow } from './spend'
 import { checkSpendBudgets } from './spend-budgets'
-import { codeHostOf, prOf } from './code-host'
+import { buildRequestOf, codeHostOf, prOf } from './code-host'
 import { trackerOf } from './tracker'
 
 const runningState = atom({ plugin: 'craftory', key: 'running' } as const, null)
@@ -90,22 +90,38 @@ export async function currentFlow($: EngineInterface): Promise<Flow | null> {
   const feature = featureOf(active, features, drafts)
   if (feature === null) return null
   const budgets = (await budgetStandingsOf($, feature)).phases
-  const [pr, codeHost] = await Promise.all([prOf($), codeHostOf($)])
-  return deriveFlow({ feature, config, tracker, pr, codeHost, running, build, budgets })
+  const [pr, codeHost, buildRequest] = await Promise.all([
+    prOf($),
+    codeHostOf($),
+    buildRequestOf($),
+  ])
+  return deriveFlow({
+    feature,
+    config,
+    tracker,
+    pr,
+    codeHost,
+    running,
+    build,
+    budgets,
+    buildRequest,
+  })
 }
 
 /** The flow of every Feature and draft, as the rail would show each one active. */
 export async function everyFlow($: EngineInterface): Promise<Flow[]> {
-  const [{ config }, features, drafts, tracker, pr, codeHost, running, build] = await Promise.all([
-    repoFacts($),
-    featuresOf($),
-    draftsOf($),
-    trackerOf($),
-    prOf($),
-    codeHostOf($),
-    read($, runningState),
-    ledgerOf($),
-  ])
+  const [{ config }, features, drafts, tracker, pr, codeHost, buildRequest, running, build] =
+    await Promise.all([
+      repoFacts($),
+      featuresOf($),
+      draftsOf($),
+      trackerOf($),
+      prOf($),
+      codeHostOf($),
+      buildRequestOf($),
+      read($, runningState),
+      ledgerOf($),
+    ])
   const keys = [
     ...Object.values(features).map(f => specKey(f.spec)),
     ...Object.keys(drafts).map(draftKey),
@@ -115,7 +131,19 @@ export async function everyFlow($: EngineInterface): Promise<Flow[]> {
       const feature = featureOf(key, features, drafts)
       if (feature === null) return []
       const budgets = (await budgetStandingsOf($, feature)).phases
-      return [deriveFlow({ feature, config, tracker, pr, codeHost, running, build, budgets })]
+      return [
+        deriveFlow({
+          feature,
+          config,
+          tracker,
+          pr,
+          codeHost,
+          running,
+          build,
+          budgets,
+          buildRequest,
+        }),
+      ]
     }),
   )
   return flows.flat()

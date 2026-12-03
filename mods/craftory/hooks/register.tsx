@@ -63,6 +63,7 @@ import {
   loadFeatures,
   recordChange,
 } from './shell/features'
+import { buildRequestOf } from './shell/code-host'
 import { buildForecastTextOf, forecastNow } from './shell/forecast'
 import { retroSummaryRowsOf } from './shell/spend-summary'
 import {
@@ -783,7 +784,8 @@ export const register: Register = (on, options) => {
             if (record !== null) {
               const tracker = await trackerOf($)
               const arg = argFor(tracker?.rich ? tracker.issues : null, record.spec)
-              await requestRun($, SKILLS.implementSpec, arg)
+              const request = await buildRequestOf($)
+              await requestRun($, SKILLS.implementSpec, request ? `${arg} ${request}` : arg)
             }
           })(),
         search: text => void searchGlossary($, text),

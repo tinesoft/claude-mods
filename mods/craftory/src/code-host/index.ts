@@ -70,6 +70,27 @@ export function codeHostFor(url: string | null, tracker: TrackerKind): HostRemot
   return recogniseRemote(url)
 }
 
+/** Hosts that have draft PRs; CodeCommit has none, so nothing can ask it for one. */
+const DRAFT_HOSTS: ReadonlySet<string> = new Set(['github', 'gitlab'])
+/** Trackers that close work through PRs: `/implement-spec` opens a draft PR for them unasked. */
+const PR_TRACKERS: ReadonlySet<TrackerKind> = new Set(['github', 'gitlab'])
+
+/**
+ * What Build adds after the spec reference to ask `/implement-spec` for a draft PR, or null when it
+ * should not ask: the host is unknown or has no drafts, or the tracker already closes work through
+ * PRs. It names no CLI, and no base when the default branch is unknown.
+ */
+export function draftPrRequest(
+  host: string | null,
+  tracker: TrackerKind,
+  defaultBranch: string | null,
+): string | null {
+  if (host === null || !DRAFT_HOSTS.has(host) || PR_TRACKERS.has(tracker)) return null
+  return defaultBranch === null
+    ? 'and open a draft PR'
+    : `and open a draft PR into ${defaultBranch}`
+}
+
 export async function readCodeHost(
   ctx: CodeHostContext,
   execute: (reads: readonly Read[]) => Promise<ReadResult[]>,
