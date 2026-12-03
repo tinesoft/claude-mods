@@ -69,6 +69,8 @@ export type Flow = {
   tickets: TicketRow[]
   /** The Feature's pull request is still open: Ship reads as done once it is ready, before it merges. */
   hasOpenPr?: true
+  /** Review is done and the known Code host has no PR yet: Ship can ask for one, `base` null when unread. */
+  openPr?: { branch: string; base: string | null }
 }
 
 export type FlowInput = {
@@ -77,6 +79,8 @@ export type FlowInput = {
   tracker: TrackerSnapshot | null
   /** The integration branch's PR as the Code host answers it; none when left out. */
   pr?: PullRequest | null
+  /** The Code host behind `origin`, with its default branch; null or left out when none is known. */
+  codeHost?: { defaultBranch: string | null } | null
   running: Running | null
   build?: BuildLedger | null
   /** Each phase's dollar spend against its budget; a phase left out has none. */
@@ -411,7 +415,21 @@ export function deriveFlow(input: FlowInput): Flow {
     spec,
     tickets: facts.tickets,
     ...(facts.pr?.state === 'open' && { hasOpenPr: true as const }),
+    ...openPrOf(input, facts, states),
   }
+}
+
+function openPrOf(
+  input: FlowInput,
+  facts: Facts,
+  states: Record<PhaseId, PhaseState>,
+): Pick<Flow, 'openPr'> {
+  const branch = integrationBranchOf(facts)
+  const host = input.codeHost
+  const isShipOpen = states.ship.kind !== 'done' && states.ship.kind !== 'skipped'
+  if (!host || branch === null || facts.pr !== null || states.review.kind !== 'done' || !isShipOpen)
+    return {}
+  return { openPr: { branch, base: host.defaultBranch } }
 }
 
 export const waitingForTriage = (tracker: TrackerSnapshot | null): number =>

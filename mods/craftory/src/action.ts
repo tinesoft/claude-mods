@@ -43,6 +43,8 @@ export type Action =
   | { kind: 'dismiss-wayfinder'; noticeId: string }
   | { kind: 'mark-done'; phase: PhaseId }
   | { kind: 'write-pr' }
+  /** Asks `pr` for a PR ready for review from `branch` into `base`, or the host's default when null. */
+  | { kind: 'open-pr'; branch: string; base: string | null }
   | { kind: 'open-tickets' }
   | { kind: 'open-panel' }
   | { kind: 'pause-all' }

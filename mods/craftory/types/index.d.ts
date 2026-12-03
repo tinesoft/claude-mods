@@ -801,7 +801,8 @@ declare module 'claude-code' {
       repo: RepoSnapshot | null
       tracker: TrackerSnapshot | null
       /** The Code host's last answer for the active Feature: its integration branch's PR and the default branch. */
-      codeHost: { pr: PullRequest | null; defaultBranch: string | null }
+      /** `isKnown`: `origin` names a host Craftory reads; the answer may be empty either way. */
+      codeHost: { pr: PullRequest | null; defaultBranch: string | null; isKnown: boolean }
       git: GitSnapshot | null
       features: Record<string, FeatureRecord>
       drafts: Record<string, DraftFeature>

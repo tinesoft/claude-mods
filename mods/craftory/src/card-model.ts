@@ -259,14 +259,17 @@ export function phaseButtons(view: PhaseView, flow: Flow): Pick<CardView, 'prima
     view.command === null ? null : `/${view.command}${view.args ? ` ${view.args}` : ''}`
   const isDone = view.state.kind === 'done'
   const specRef = flow.feature.kind === 'specced' ? flow.feature.record.spec : null
+  const openPr = view.phase === 'ship' ? flow.openPr : undefined
   return {
     primary:
-      command === null
-        ? null
-        : {
+      command !== null
+        ? {
             label: isDone ? `Re-run ${command}` : command,
             action: { kind: 'run-phase', phase: view.phase },
-          },
+          }
+        : openPr !== undefined
+          ? { label: 'Open the PR', action: { kind: 'open-pr', ...openPr } }
+          : null,
     secondary: [
       ...secondaryOf(view, specRef, isDone),
       ...(view.canMarkDone ? markDoneButton(view.phase) : []),

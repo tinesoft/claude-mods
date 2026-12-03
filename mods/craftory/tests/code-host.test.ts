@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 import {
   allText,
+  featureJson,
   featureWorld,
   mountBand,
   mountPane,
@@ -12,6 +13,7 @@ import {
 
 const RETRO = 'The pull request merged · run a retro while it is fresh'
 
+const AT = '2026-10-24T10:00:00Z'
 const GITHUB = 'git@github.com:acme/app.git'
 const PR_URL = 'https://github.com/acme/app/pull/50'
 
@@ -44,19 +46,30 @@ const ghFor =
 const local = (
   on: Parameters<typeof featureWorld>[0],
   pr: Pr,
-  options: { remote?: string | null; config?: Record<string, unknown> } = {},
+  options: {
+    remote?: string | null
+    config?: Record<string, unknown>
+    reviewed?: boolean
+    world?: WorldOptions
+  } = {},
 ) => {
   const state = { current: pr }
   const remote = options.remote === undefined ? GITHUB : options.remote
   const w = featureWorld(on, {
+    gh: ghFor(state),
+    ...options.world,
     ...(remote !== null && { remote }),
     files: {
       '.craftory/config.json': JSON.stringify({
         phases: { ship: { gate: true } },
         ...options.config,
       }),
+      ...(options.reviewed && {
+        '.craftory/features/csv.json': featureJson({
+          marks: { align: { ranAt: AT }, spec: { ranAt: AT }, review: { markedDoneAt: AT } },
+        }),
+      }),
     },
-    gh: ghFor(state),
   })
   return { w, state }
 }
@@ -167,3 +180,84 @@ for (const command of ['gh pr create --draft --fill', 'git push -u origin feat/c
     expect((await rows($)).ship).toContain(PR_URL)
   })
 }
+
+const OPEN_THE_PR = 'Open the PR'
+
+/** Ship's card, opened from the rail. */
+const shipCard = async ($: Engine) => {
+  await (await mountBand($, 'terminal', 200, 60)).press({ key: 'phase-ship' })
+  return mountBand($, 'terminal', 200, 60)
+}
+
+test("Review done on GitHub with no PR: Ship's card and Flow row offer Open the PR", async ($, on) => {
+  local(on, null, { reviewed: true })
+  await startSession($)
+  expect((await rows($)).ship).toContain(OPEN_THE_PR)
+  const primary = await (await shipCard($)).find({ key: 'primary' })
+  expect(primary?.props.label).toContain(OPEN_THE_PR)
+})
+
+test('before Review is done, Ship offers no Open the PR', async ($, on) => {
+  local(on, null)
+  await startSession($)
+  expect((await rows($)).ship).not.toContain(OPEN_THE_PR)
+  expect(await (await shipCard($)).find({ key: 'primary' })).toBeUndefined()
+})
+
+for (const [name, remote] of [
+  ['an unknown remote', 'git@bitbucket.org:acme/app.git'],
+  ['no remote', null],
+] as const) {
+  test(`Review done with ${name}: Ship keeps only Mark done`, async ($, on) => {
+    local(on, null, { reviewed: true, remote })
+    await startSession($)
+    const { ship } = await rows($)
+    expect(ship).not.toContain(OPEN_THE_PR)
+    expect(ship).toContain('Mark done')
+    expect(await (await shipCard($)).find({ key: 'primary' })).toBeUndefined()
+  })
+}
+
+test('once a PR exists, Ship offers the rewrite, not Open the PR', async ($, on) => {
+  local(on, { state: 'OPEN', isDraft: true }, { reviewed: true })
+  await startSession($)
+  const { ship } = await rows($)
+  expect(ship).not.toContain(OPEN_THE_PR)
+  expect(ship).toContain('Rewrite the body with /pr')
+})
+
+test('pressing Open the PR runs pr for a ready PR into the default branch, with the context', async ($, on) => {
+  const { w } = local(on, null, {
+    reviewed: true,
+    world: {
+      ask: q => (q.startsWith('Anything to add for') ? 'stress the CSV escaping' : undefined),
+    },
+  })
+  await startSession($)
+  await (await shipCard($)).press({ key: 'primary' })
+  expect(w.commandsRun.at(-1)).toEqual({
+    command: 'mattpocock-skills:pr',
+    args: 'Open a pull request ready for review from feat/csv into develop. stress the CSV escaping',
+  })
+})
+
+test('with the default branch unknown, Open the PR names no base', async ($, on) => {
+  const answer = ghFor({ current: null })!
+  const { w } = local(on, null, {
+    reviewed: true,
+    world: { gh: argv => (argv[1] === 'repo' ? { exitCode: 1, stdout: '' } : answer(argv)) },
+  })
+  await startSession($)
+  await (await shipCard($)).press({ key: 'primary' })
+  expect(w.commandsRun.at(-1)).toEqual({
+    command: 'mattpocock-skills:pr',
+    args: 'Open a pull request ready for review from feat/csv.',
+  })
+})
+
+test('dismissing the context question for Open the PR runs nothing', async ($, on) => {
+  const { w } = local(on, null, { reviewed: true, world: { dismissAsk: true } })
+  await startSession($)
+  await (await shipCard($)).press({ key: 'primary' })
+  expect(w.commandsRun).toEqual([])
+})
