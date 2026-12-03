@@ -79,6 +79,21 @@ test('Local tracker with no remote, setting on: Build asks for the spec alone', 
   expect(await buildCommand($)).toBe(`r: /implement-spec ${SPEC}`)
 })
 
+test('Local tracker on CodeCommit, setting on: CodeCommit has no drafts, so nothing is added', async ($, on) => {
+  featureWorld(on, {
+    remote: 'codecommit::eu-west-1://app',
+    files: { '.craftory/config.json': JSON.stringify({ automation: { draftPrOnBuild: true } }) },
+    aws: argv =>
+      argv[2] === 'get-repository'
+        ? {
+            exitCode: 0,
+            stdout: JSON.stringify({ repositoryMetadata: { defaultBranch: 'develop' } }),
+          }
+        : { exitCode: 0, stdout: JSON.stringify({ pullRequestIds: [] }) },
+  })
+  expect(await buildCommand($)).toBe(`r: /implement-spec ${SPEC}`)
+})
+
 test('GitHub tracker, setting on: the tracker already closes work through PRs, so nothing is added', async ($, on) => {
   world(on, { draftPrOnBuild: true, remote: GITHUB, tracker: 'GitHub' })
   expect(await buildCommand($)).not.toContain('draft')
