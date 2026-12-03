@@ -14,6 +14,7 @@ import type {
 } from '../types'
 import type { BudgetStanding } from './budgets'
 import { budgetK, outcomeOf } from './build'
+import { buildArgs } from './code-host'
 import { isSkipped } from './features'
 import { PHASE_ORDER, PHASES, predecessor } from './phases'
 import { argFor, byNumber } from './tracker/refs'
@@ -388,8 +389,7 @@ export function deriveFlow(input: FlowInput): Flow {
   const spec = facts.spec
   const specRef = feature.kind === 'specced' ? feature.record.spec : ''
   const specArg = spec === null || specRef === '' ? specRef : argFor([spec], specRef as IssueRef)
-  const buildArg =
-    input.buildRequest && specArg !== '' ? `${specArg} ${input.buildRequest}` : specArg
+  const buildArg = buildArgs(specArg, input.buildRequest)
   // Over budget is how a live phase looks; where the flow stands (next, current) is unchanged
   const shownOf = (phase: PhaseId): PhaseState => {
     const state = states[phase]

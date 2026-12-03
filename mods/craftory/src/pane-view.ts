@@ -13,6 +13,7 @@ import type {
 } from '../types'
 import { ofBudgetText } from './budgets'
 import { budgetK } from './build'
+import { buildArgs } from './code-host'
 import { phaseButtons, type CardView } from './card-model'
 import type { Flow, SkipReason, TicketStatus } from './evidence'
 import { PHASES } from './phases'
@@ -231,7 +232,6 @@ export function ticketsView(args: {
   buildRequest?: string | null
 }): TicketsView {
   const { flow, tracker, config, header, featureSpecs } = args
-  const request = args.buildRequest ? ` ${args.buildRequest}` : ''
   const empty = {
     header,
     folder: null,
@@ -282,7 +282,7 @@ export function ticketsView(args: {
     tickets,
     runAll:
       spec !== null && unmerged
-        ? `/implement-spec ${argFor(tracker.issues, spec)}${request} · run all in parallel`
+        ? `/implement-spec ${buildArgs(argFor(tracker.issues, spec), args.buildRequest)} · run all in parallel`
         : null,
     links: null,
     count: inbox.length + tickets.length,

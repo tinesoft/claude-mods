@@ -84,7 +84,7 @@ export function scheduleRefresh($: EngineInterface) {
 }
 
 /** Whether a tool call may have changed what the tracker or the Code host reads. */
-export async function touchesTracker(
+export async function touchesTrackerOrCodeHost(
   $: EngineInterface,
   tool: { name: string; command?: string; path?: string },
 ) {

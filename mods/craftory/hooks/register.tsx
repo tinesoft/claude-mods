@@ -6,6 +6,7 @@
 import type { EngineInterface, Register, RenderSurface } from 'claude-code'
 import { firstRunText } from '../src/agents-md'
 import { whileIdle } from '../src/automations'
+import { buildArgs, openPrRequest } from '../src/code-host'
 import {
   KEEP_REASONS,
   runningAgents,
@@ -114,7 +115,7 @@ import {
   refreshTracker,
   scheduleGit,
   scheduleRefresh,
-  touchesTracker,
+  touchesTrackerOrCodeHost,
 } from './shell/sync'
 import {
   endSpend,
@@ -287,10 +288,9 @@ async function dispatch($: EngineInterface, action: Action) {
       return args === null ? undefined : requestRun($, SKILLS.pr, args)
     }
     case 'open-pr': {
-      const into = action.base === null ? '' : ` into ${action.base}`
-      const ask = `Open a pull request ready for review from ${action.branch}${into}.`
       const context = await withContext($, 'Anything to add for the PR?', '')
       if (context === null) return undefined
+      const ask = openPrRequest(action.branch, action.base)
       return requestRun($, SKILLS.pr, context === '' ? ask : `${ask} ${context}`)
     }
     case 'open-tickets':
@@ -457,7 +457,7 @@ export const register: Register = (on, options) => {
       ...('command' in e && typeof e.command === 'string' && { command: e.command }),
       ...('file_path' in e && typeof e.file_path === 'string' && { path: e.file_path }),
     }
-    if (await touchesTracker($, tool)) scheduleRefresh($)
+    if (await touchesTrackerOrCodeHost($, tool)) scheduleRefresh($)
     if (e.tool === 'Bash' && /\bgit\b/.test(tool.command ?? '')) scheduleGit($)
     const wentThrough = result.deny === undefined && result.isError !== true
     const writes = e.tool === 'Write' || e.tool === 'Edit'
@@ -786,7 +786,7 @@ export const register: Register = (on, options) => {
               const tracker = await trackerOf($)
               const arg = argFor(tracker?.rich ? tracker.issues : null, record.spec)
               const request = await buildRequestOf($)
-              await requestRun($, SKILLS.implementSpec, request ? `${arg} ${request}` : arg)
+              await requestRun($, SKILLS.implementSpec, buildArgs(arg, request))
             }
           })(),
         search: text => void searchGlossary($, text),
