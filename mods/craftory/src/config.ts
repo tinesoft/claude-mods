@@ -67,6 +67,7 @@ export const DEFAULT_CONFIG: CraftoryConfig = {
     weeklyArchitecture: false,
     nudgeUnmetDone: false,
     archiveOnShip: false,
+    draftPrOnBuild: false,
   },
   deny: { hardGates: false, skipGate: false, editOnIntegrationBranch: false, overBudget: false },
   budgets: {

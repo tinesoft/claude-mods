@@ -23,6 +23,7 @@ import { termKeysIn } from '../../src/reply'
 import { resolveTone, type Tone } from '../../src/theme'
 import { TRACKERS } from '../../src/tracker'
 import type { IssueRef, PaneTab, PhaseId, PrefOverrides, SkillName } from '../../types'
+import { buildRequestOf } from './code-host'
 import { featuresOf } from './features'
 import { featureDiff } from './git'
 import {
@@ -312,10 +313,11 @@ export async function glossaryViewOf($: EngineInterface) {
 }
 
 export async function ticketsViewOf($: EngineInterface, flow: Flow | null) {
-  const [{ repo, config }, tracker, features] = await Promise.all([
+  const [{ repo, config }, tracker, features, buildRequest] = await Promise.all([
     repoFacts($),
     trackerOf($),
     featuresOf($),
+    buildRequestOf($),
   ])
   const spec = TRACKERS[trackerKindOf(repo)]
   return ticketsView({
@@ -325,6 +327,7 @@ export async function ticketsViewOf($: EngineInterface, flow: Flow | null) {
     header:
       repo === null || spec === undefined ? 'Tracker' : spec.header(await readContext($, repo)),
     featureSpecs: new Set(Object.keys(features)),
+    buildRequest,
   })
 }
 

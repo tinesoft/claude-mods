@@ -227,8 +227,11 @@ export function ticketsView(args: {
   config: CraftoryConfig
   header: string
   featureSpecs: ReadonlySet<string>
+  /** What Build asks after the spec reference, such as a draft PR; none when left out. */
+  buildRequest?: string | null
 }): TicketsView {
   const { flow, tracker, config, header, featureSpecs } = args
+  const request = args.buildRequest ? ` ${args.buildRequest}` : ''
   const empty = {
     header,
     folder: null,
@@ -279,7 +282,7 @@ export function ticketsView(args: {
     tickets,
     runAll:
       spec !== null && unmerged
-        ? `/implement-spec ${argFor(tracker.issues, spec)} · run all in parallel`
+        ? `/implement-spec ${argFor(tracker.issues, spec)}${request} · run all in parallel`
         : null,
     links: null,
     count: inbox.length + tickets.length,

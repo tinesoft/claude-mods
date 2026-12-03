@@ -325,6 +325,7 @@ These `.craftory/config.json` keys sit behind the Pipeline, Worktrees and Automa
 | `automation.weeklyArchitecture` | `false`     | Offer `/improve-codebase-architecture` when the last run is over 7 days old                 |
 | `automation.nudgeUnmetDone`     | `false`     | Say what is missing when a turn ends in a running phase whose Done when is not met          |
 | `automation.archiveOnShip`      | `false`     | Archive a feature by itself once its Ship is done (see Archiving features)                  |
+| `automation.draftPrOnBuild`     | `false`     | Build asks `/implement-spec` for a draft PR into the default branch, on GitHub or GitLab    |
 | `deny.hardGates`                | `false`     | Hard gates: the rules below, no Run anyway, and no ready PR or MR before Review (see Gates) |
 | `deny.skipGate`                 | `false`     | Refuse a gated phase's skill until the phase before it is done (see Gates)                  |
 | `deny.editOnIntegrationBranch`  | `false`     | Refuse `Edit` and `Write` in the main checkout on the integration branch (see Gates)        |

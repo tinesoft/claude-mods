@@ -75,6 +75,8 @@ export type AutomationConfig = {
   nudgeUnmetDone: boolean
   /** Archive a Feature by itself once its Ship is done (and its retro, when one was offered). */
   archiveOnShip: boolean
+  /** Build's /implement-spec asks for a draft PR into the Code host's default branch. */
+  draftPrOnBuild: boolean
 }
 
 /** Opt-in guardrails that deny a tool call. All default off. */
@@ -800,9 +802,12 @@ declare module 'claude-code' {
     craftory: {
       repo: RepoSnapshot | null
       tracker: TrackerSnapshot | null
-      /** The Code host's last answer for the active Feature: its integration branch's PR and the default branch. */
-      /** `isKnown`: `origin` names a host Craftory reads; the answer may be empty either way. */
-      codeHost: { pr: PullRequest | null; defaultBranch: string | null; isKnown: boolean }
+      /**
+       * The Code host's last answer for the active Feature: its integration branch's PR and the
+       * default branch, and which host `origin` names (null with none Craftory reads; the answer
+       * may be empty either way).
+       */
+      codeHost: { pr: PullRequest | null; defaultBranch: string | null; host: string | null }
       git: GitSnapshot | null
       features: Record<string, FeatureRecord>
       drafts: Record<string, DraftFeature>

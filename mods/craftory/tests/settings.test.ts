@@ -227,6 +227,13 @@ test('Deny over budget is a switch in Automation, and turning it on writes deny.
   expect(JSON.parse(w.files.get('.craftory/config.json')!).deny.overBudget).toBe(true)
 })
 
+test('Ask for a draft PR on Build is a switch in Automation, off, and turning it on writes automation.draftPrOnBuild', async ($, on) => {
+  const { w, pane } = await settings(on, $, 'local', {}, 'terminal', 'automation')
+  expect(await allText(pane)).toContain('Ask for a draft PR on Build')
+  await pane.press({ key: 'set-auto-draft-pr-on-build' })
+  expect(JSON.parse(w.files.get('.craftory/config.json')!).automation.draftPrOnBuild).toBe(true)
+})
+
 test('Hard gates is a switch in Automation, and turning it on writes deny.hardGates', async ($, on) => {
   const { w, pane } = await settings(on, $, 'local', {}, 'terminal', 'automation')
   expect(await allText(pane)).toContain('Hard gates')
