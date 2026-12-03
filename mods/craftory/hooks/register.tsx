@@ -289,8 +289,9 @@ async function dispatch($: EngineInterface, action: Action) {
     case 'open-pr': {
       const into = action.base === null ? '' : ` into ${action.base}`
       const ask = `Open a pull request ready for review from ${action.branch}${into}.`
-      const args = await withContext($, 'Anything to add for the PR?', ask)
-      return args === null ? undefined : requestRun($, SKILLS.pr, args)
+      const context = await withContext($, 'Anything to add for the PR?', '')
+      if (context === null) return undefined
+      return requestRun($, SKILLS.pr, context === '' ? ask : `${ask} ${context}`)
     }
     case 'open-tickets':
       return openPane($, 'tickets')
