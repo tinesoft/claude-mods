@@ -168,3 +168,40 @@ test('the mobile pane heads the Flow tab with the Archive button, and the tab ha
   await drawing.press({ key: 'archive' })
   expect(stored(w).archivedAt).toBeDefined()
 })
+
+test('with archiveOnShip on, a merged PR archives only the Feature whose branch it is from', async ($, on) => {
+  const w = featureWorld(on, {
+    files: {
+      'docs/agents/issue-tracker.md': '# Issue tracker: GitHub\n',
+      '.craftory/config.json': config(true),
+      '.craftory/features/csv.json': featureJson({ spec: '#42' }),
+      '.craftory/features/tax.json': featureJson({
+        spec: '#43',
+        title: 'Ledger tax',
+        integrationBranch: 'feat/tax',
+        marks: { align: { ranAt: '2026-10-23T10:00:00Z' } },
+      }),
+    },
+    gh: argv =>
+      argv[1] === 'pr' && argv[3] === 'feat/csv'
+        ? {
+            exitCode: 0,
+            stdout: JSON.stringify({
+              number: 50,
+              url: 'https://github.com/acme/app/pull/50',
+              headRefName: 'feat/csv',
+              baseRefName: 'main',
+              isDraft: false,
+              state: 'MERGED',
+            }),
+          }
+        : argv[1] === 'pr'
+          ? { exitCode: 1, stdout: '' }
+          : { exitCode: 0, stdout: '[]' },
+  })
+  await startSession($)
+  const archived = (file: string) =>
+    w.writes.some(x => x.path === `.craftory/features/${file}` && x.text.includes('archivedAt'))
+  expect(archived('42.json')).toBe(true)
+  expect(archived('43.json')).toBe(false)
+})
