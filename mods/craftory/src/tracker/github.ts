@@ -1,12 +1,4 @@
-import type {
-  Issue,
-  IssueRef,
-  IssueStatus,
-  PullRequest,
-  TrackerSnapshot,
-  TriageLabels,
-} from '../../types'
-import { isSafeRef } from '../git'
+import type { Issue, IssueRef, IssueStatus, TrackerSnapshot, TriageLabels } from '../../types'
 import { githubMaps, mapChildren } from './github-map'
 import type { ReadContext, ReadResult, TrackerSpec } from './index'
 import { isUnsupported, issueOf, parseIssueRef } from './refs'
@@ -39,16 +31,6 @@ export const dependenciesArgv = (issue: number) =>
     'api',
     `repos/{owner}/{repo}/issues/${issue}/dependencies/blocked_by`,
     '--paginate',
-  ] as const
-
-export const prViewArgv = (branch: string) =>
-  [
-    'gh',
-    'pr',
-    'view',
-    branch,
-    '--json',
-    'number,url,headRefName,baseRefName,isDraft,state',
   ] as const
 
 const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
@@ -126,27 +108,6 @@ export function applyDependencies(issues: Issue[], issue: IssueRef, stdout: stri
   return issues.map(i => (i.ref === issue ? { ...i, blockedBy: blockers } : i))
 }
 
-export function parsePr(stdout: string): PullRequest | null {
-  let json: unknown
-  try {
-    json = JSON.parse(stdout)
-  } catch {
-    return null
-  }
-  if (!isRecord(json) || typeof json.number !== 'number') return null
-  const ref = parseIssueRef(String(json.number))
-  const state = text(json.state)?.toLowerCase()
-  if (!ref || (state !== 'open' && state !== 'merged' && state !== 'closed')) return null
-  return {
-    ref,
-    url: text(json.url) ?? '',
-    branch: text(json.headRefName) ?? '',
-    base: text(json.baseRefName) ?? '',
-    isDraft: json.isDraft === true,
-    state,
-  }
-}
-
 const runs = (results: readonly ReadResult[]) => results.flatMap(r => (r.kind === 'run' ? [r] : []))
 
 const issueNumber = (argv: readonly string[]) =>
@@ -187,15 +148,8 @@ export const spec: TrackerSpec = {
   rich: true,
   steps: 3,
   plan: (ctx, previous) => {
-    const focused = ctx.focus?.branch
-    const branch = focused && isSafeRef(focused) ? focused : null
     const specs = ctx.focus?.specs ?? []
-    if (previous.length === 0) {
-      return [
-        { kind: 'run', argv: listIssuesArgv() },
-        ...(branch ? [{ kind: 'run' as const, argv: prViewArgv(branch) }] : []),
-      ]
-    }
+    if (previous.length === 0) return [{ kind: 'run', argv: listIssuesArgv() }]
     const done = runs(previous)
     const has = (suffix: string) => done.some(r => r.argv[2]?.endsWith(suffix))
     if (has('/blocked_by')) return []
@@ -234,7 +188,6 @@ export const spec: TrackerSpec = {
         ? applySubIssues(issues, `#${n}` as IssueRef, r.stdout)
         : applyDependencies(issues, `#${n}` as IssueRef, r.stdout)
     }
-    const pr = runs(results).find(r => r.argv[1] === 'pr' && r.exitCode === 0)
     return {
       kind: 'github',
       rich: true,
@@ -244,7 +197,6 @@ export const spec: TrackerSpec = {
         nativeLinksOf(results, '/sub_issues'),
         nativeLinksOf(results, '/blocked_by'),
       ),
-      pr: pr ? parsePr(pr.stdout) : null,
       at: ctx.now,
       problem,
     }

@@ -29,7 +29,7 @@ export type ReadContext = {
   config: CraftoryConfig
   labels: TriageLabels
   now: Millis
-  focus?: { specs: readonly IssueRef[]; branch: string | null }
+  focus?: { specs: readonly IssueRef[] }
   remoteWeb?: string | null
   otherDescription?: string
 }

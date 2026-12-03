@@ -22,7 +22,7 @@ const draft = (phases: PhaseId[]): Feature => ({
 
 const tracker = (kind: TrackerKind): TrackerSnapshot =>
   kind === 'local' || kind === 'github'
-    ? { kind, rich: true, issues: [], pr: null, at: 1, problem: null }
+    ? { kind, rich: true, issues: [], at: 1, problem: null }
     : { kind, rich: false, links: [], note: null, at: 1 }
 
 const PHASES_ALL: PhaseId[] = ['align', 'spec', 'tickets', 'build', 'review', 'ship', 'retro']

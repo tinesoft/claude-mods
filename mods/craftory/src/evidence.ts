@@ -75,6 +75,8 @@ export type FlowInput = {
   feature: Feature
   config: CraftoryConfig
   tracker: TrackerSnapshot | null
+  /** The integration branch's PR as the Code host answers it; none when left out. */
+  pr?: PullRequest | null
   running: Running | null
   build?: BuildLedger | null
   /** Each phase's dollar spend against its budget; a phase left out has none. */
@@ -273,7 +275,7 @@ export const isSelfEntry = (feature: Feature): boolean =>
   feature.record.origin === 'issue' &&
   feature.record.entry === 'build'
 
-export function factsOf({ feature, config, tracker, running, build }: FlowInput): Facts {
+export function factsOf({ feature, config, tracker, pr, running, build }: FlowInput): Facts {
   const issues = tracker?.rich ? tracker.issues : []
   const specRef = feature.kind === 'specced' ? feature.record.spec : null
   const byRef = new Map(issues.map(i => [i.ref as string, i]))
@@ -294,7 +296,7 @@ export function factsOf({ feature, config, tracker, running, build }: FlowInput)
     })),
     marks: feature.kind === 'draft' ? feature.draft.marks : feature.record.marks,
     runningPhase: live,
-    pr: tracker?.rich ? tracker.pr : null,
+    pr: pr ?? null,
     liveAgents: Object.values(build?.runs ?? {}).filter(r => r.status === 'running').length,
     hasTrackerEvidence: tracker?.rich ?? true,
     tokenBudget: config.worktrees.tokenBudget,

@@ -140,7 +140,6 @@ export const spec: TrackerSpec = {
       rich: true,
       issues: issuesOf(ctx, all.rows, blocked),
       maps: mapsIn(all.rows, new Map(), blocked, 'gitlab'),
-      pr: null,
       at: ctx.now,
       problem: null,
     }
