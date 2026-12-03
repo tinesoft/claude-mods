@@ -1,8 +1,8 @@
 import type { PullRequest } from '../../types'
-import { isSafeRef } from '../git'
 import { parseIssueRef } from '../tracker/refs'
 import { isRecord } from '../tracker/rows'
 import type { CodeHostAdapter } from './index'
+import { parseJson, text, branchToRead } from './read'
 
 export const prViewArgv = (branch: string) =>
   [
@@ -15,16 +15,6 @@ export const prViewArgv = (branch: string) =>
   ] as const
 
 export const repoViewArgv = ['gh', 'repo', 'view', '--json', 'defaultBranchRef'] as const
-
-const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
-
-function parseJson(stdout: string): unknown {
-  try {
-    return JSON.parse(stdout)
-  } catch {
-    return undefined
-  }
-}
 
 /** `gh pr view --json number,url,headRefName,baseRefName,isDraft,state`; null for anything else. */
 export function parsePr(stdout: string): PullRequest | null {
@@ -59,8 +49,7 @@ export const github: CodeHostAdapter = {
   recognise: url => (GITHUB_REMOTE.test(url) ? { kind: 'github' } : null),
   plan: (ctx, previous) => {
     if (previous.length > 0) return []
-    // a branch git would read as an option is never handed to gh
-    const branch = ctx.branch !== null && isSafeRef(ctx.branch) ? ctx.branch : null
+    const branch = branchToRead(ctx)
     return [
       ...(branch === null ? [] : [{ kind: 'run' as const, argv: prViewArgv(branch) }]),
       { kind: 'run', argv: repoViewArgv },
