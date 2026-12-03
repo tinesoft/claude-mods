@@ -7,7 +7,7 @@ import {
   readCodeHost,
   recogniseRemote,
 } from '../../src/code-host'
-import type { PullRequest, RepoSnapshot } from '../../types'
+import type { CodeHostKind, PullRequest, RepoSnapshot } from '../../types'
 import { remoteUrl, repoFacts } from './repo'
 import { executeReads, trackerKindOf } from './tracker'
 
@@ -27,7 +27,7 @@ export async function prOf($: EngineInterface): Promise<PullRequest | null> {
  */
 export async function codeHostOf(
   $: EngineInterface,
-): Promise<{ kind: string; defaultBranch: string | null } | null> {
+): Promise<{ kind: CodeHostKind; defaultBranch: string | null } | null> {
   const state = await read($, codeHostState)
   return state.host === null ? null : { kind: state.host, defaultBranch: state.defaultBranch }
 }
