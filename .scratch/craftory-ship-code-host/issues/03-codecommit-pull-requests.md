@@ -6,13 +6,13 @@ Spec: `.scratch/craftory-ship-code-host/spec.md`
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The Code host recognises `codecommit::<region>://<repo>` (with or without a profile) and `git-codecommit.<region>.amazonaws.com/v1/repos/<repo>` over https and ssh, taking the region and the repository name from the URL
-- [ ] The CodeCommit adapter lists the repository's `OPEN` pull requests, then gets each until one targets the integration branch as its source; with none open it does the same over `CLOSED`, where `mergeMetadata.isMerged` tells merged from closed. It passes `--region`, never reports a draft, and caps how many PRs one refresh inspects. The default branch comes from `aws codecommit get-repository`
-- [ ] A failed or missing `aws`, or no match within the cap, gives a null PR, with no error shown
-- [ ] The Code host is re-read after a Bash call that runs `aws codecommit`
-- [ ] The deny rules' review-outflow matcher recognises `aws codecommit create-pull-request` and refuses it before Review is done, naming it in the refusal
-- [ ] The test harness gains an `aws` stub in the shape of the `gh` one
-- [ ] Harness tests: a Local tracker on a CodeCommit remote, through no PR, open, merged and closed; a merged PR offers the retro; hard gates refuse `aws codecommit create-pull-request` before Review and let it through after
-- [ ] Pure tests: each CodeCommit remote form, and the list-then-get parse on recorded output, including the cap and no match
+- [x] The Code host recognises `codecommit::<region>://<repo>` (with or without a profile) and `git-codecommit.<region>.amazonaws.com/v1/repos/<repo>` over https and ssh, taking the region and the repository name from the URL
+- [x] The CodeCommit adapter lists the repository's `OPEN` pull requests, then gets each until one targets the integration branch as its source; with none open it does the same over `CLOSED`, where `mergeMetadata.isMerged` tells merged from closed. It passes `--region`, never reports a draft, and caps how many PRs one refresh inspects. The default branch comes from `aws codecommit get-repository`
+- [x] A failed or missing `aws`, or no match within the cap, gives a null PR, with no error shown
+- [x] The Code host is re-read after a Bash call that runs `aws codecommit`
+- [x] The deny rules' review-outflow matcher recognises `aws codecommit create-pull-request` and refuses it before Review is done, naming it in the refusal
+- [x] The test harness gains an `aws` stub in the shape of the `gh` one
+- [x] Harness tests: a Local tracker on a CodeCommit remote, through no PR, open, merged and closed; a merged PR offers the retro; hard gates refuse `aws codecommit create-pull-request` before Review and let it through after
+- [x] Pure tests: each CodeCommit remote form, and the list-then-get parse on recorded output, including the cap and no match
