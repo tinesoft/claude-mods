@@ -71,6 +71,8 @@ npm install -g @anthropic-ai/claude-code@2.1.325
 
 Nx caches `lint`, `typecheck`, `validate` and `test` per `claude --version`, so changing versions reruns them.
 
+A test of a command that takes an argument names something other than what the mod would pick without it: another Feature, ticket or file than the active or default one. When the argument and the default agree, the test passes whether the argument is read or ignored. Craftory's `/implement-spec <spec>` used the active Feature's branch whatever spec it named, unseen because every test world held one Feature; `doneCsv` and `newScan` in its `tests/harness.ts` give a world with two.
+
 A test file imports only its own files by relative path and `claude-code`: `node:fs` fails the file. Hold fixtures as inline literals or in a `.ts` module next to the tests (see `upstream-fixtures.ts`). `claude plugin test` takes a folder and runs every test file in it; there is no single-file flag. When other agents share the machine, a run can time out on load: `tools/claude-pinned.mjs` prints the load average when it does, so rerun once it is quiet.
 
 ## Adding a mod
