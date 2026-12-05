@@ -19,6 +19,7 @@
     "kit:sync": "node tools/sync-kit.mjs",
     "kit:check": "node tools/sync-kit.mjs --check",
     "test:tools": "node --test \"tools/*.test.mjs\"",
+    "test:one": "node tools/test-one.mjs",
     "scratch:check": "node tools/check-scratch.mjs",
     "scratch:status": "node tools/scratch-status.mjs",
     "sa:dev": "nx dev session-activity",

@@ -73,7 +73,7 @@ Nx caches `lint`, `typecheck`, `validate` and `test` per `claude --version`, so 
 
 A test of a command that takes an argument names something other than what the mod would pick without it: another Feature, ticket or file than the active or default one. When the argument and the default agree, the test passes whether the argument is read or ignored. Craftory's `/implement-spec <spec>` used the active Feature's branch whatever spec it named, unseen because every test world held one Feature; `doneCsv` and `newScan` in its `tests/harness.ts` give a world with two.
 
-A test file imports only its own files by relative path and `claude-code`: `node:fs` fails the file. Hold fixtures as inline literals or in a `.ts` module next to the tests (see `upstream-fixtures.ts`). `claude plugin test` takes a folder and runs every test file in it; there is no single-file flag. When other agents share the machine, a run can time out on load: `tools/claude-pinned.mjs` prints the load average when it does, so rerun once it is quiet.
+A test file imports only its own files by relative path and `claude-code`: `node:fs` fails the file. Hold fixtures as inline literals or in a `.ts` module next to the tests (see `upstream-fixtures.ts`). `claude plugin test` takes a folder and runs every test file in it; there is no single-file flag. For a tight loop on some files, run `pnpm test:one <mod> <file>…` (`pnpm test:one craftory gate last-active`): it runs a copy of the mod holding only those test files, on the pinned version, in seconds where the whole suite takes minutes. When other agents share the machine, a run can time out on load: `tools/claude-pinned.mjs` prints the load average when it does, so rerun once it is quiet.
 
 ## Adding a mod
 
