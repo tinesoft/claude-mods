@@ -11,7 +11,14 @@ import {
   skipGateDenial,
 } from '../../src/deny'
 import { deriveFlow, type Flow } from '../../src/evidence'
-import { draftKey, enteredRecord, featureOf, isArchived, specKey } from '../../src/features'
+import {
+  draftKey,
+  enteredRecord,
+  featureOf,
+  isArchived,
+  specKey,
+  specNamedBy,
+} from '../../src/features'
 import { dropText, type RunRequest } from '../../src/gates'
 import { contextTerms, termKey } from '../../src/glossary'
 import type { InboxAction } from '../../src/pane-view'
@@ -29,6 +36,7 @@ import type {
   Feature,
   FeatureKey,
   FeatureRecord,
+  Issue,
   IssueRef,
   PhaseId,
   Running,
@@ -385,6 +393,7 @@ export async function gatePrompt(
   const typed = typedCommand(e)
   const req = typed && requestOf(typed.name, typed.args, bareIsOurs(await pluginOf($)))
   if (req) {
+    await followNamedSpec($, req)
     const via = req.phase === null ? null : ruleVia((await repoFacts($)).config.deny, 'skipGate')
     if (req.phase !== null && via !== null) {
       const denial = skipGateDenial(namespaced(req.skill), req.phase, await currentFlow($), via)
@@ -472,20 +481,42 @@ export async function enterFromIssue(
   if (action.phase === 'align') {
     await createDraft($, { title: issue.title, entry: 'align', enteredFrom: issue.ref })
   } else {
-    const { config } = await repoFacts($)
-    const record = await adoptRecord(
-      $,
-      enteredRecord({
-        issue,
-        phase: action.phase,
-        integrationBranch: integrationBranchFor(config, issue.title),
-        at: isoOf(await $.clock.now()),
-      }),
-    )
-    await setActive($, specKey(record.spec))
+    await setActive($, specKey((await adoptEntered($, issue, action.phase)).spec))
   }
   await settle($)
   return (await currentFlow($))?.phases.find(s => s.phase === action.phase)
+}
+
+/** A record for an issue entered at `phase`, its integration branch named from its title. */
+async function adoptEntered($: EngineInterface, issue: Issue, phase: PhaseId) {
+  const { config } = await repoFacts($)
+  return adoptRecord(
+    $,
+    enteredRecord({
+      issue,
+      phase,
+      integrationBranch: integrationBranchFor(config, issue.title),
+      at: isoOf(await $.clock.now()),
+    }),
+  )
+}
+
+/**
+ * A phase command that names a spec, or a ticket of one, is about that spec's Feature: it becomes
+ * the active one, entered at the command's phase when it has no record yet. Otherwise the branch,
+ * gates and spend would follow whichever Feature was active before, such as a finished one. An
+ * active draft keeps a spec with no record: it may be the draft's own, bound once the tracker
+ * shows it, and the gates are the draft's until then.
+ */
+async function followNamedSpec($: EngineInterface, req: RunRequest) {
+  if (req.phase === null) return
+  const tracker = await trackerOf($)
+  const spec = tracker?.rich ? specNamedBy(req.args, tracker.issues) : undefined
+  const active = await activeKey($)
+  if (spec === undefined || active === specKey(spec.ref)) return
+  const held = (await featuresOf($))[spec.ref]
+  if (held === undefined && active?.startsWith('draft:')) return
+  await switchFeature($, specKey((held ?? (await adoptEntered($, spec, req.phase))).spec))
 }
 
 /** A draft the tracker now shows a spec for becomes a feature, and a run on the draft follows it. */

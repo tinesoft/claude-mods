@@ -26,12 +26,15 @@ const draft = {
   },
 }
 
-/** What a typed or pressed `/implement-spec csv` carries: the integration line, with a feature. */
+/**
+ * What a typed `/implement-spec` carries: the integration line, with a feature. It names no spec,
+ * since a command that names one follows that spec's Feature, whatever was loaded.
+ */
 const carried = async ($: Engine) =>
   (
     (await $.prompt.submit({
-      text: `/${IMPLEMENT} csv`,
-      command: { name: IMPLEMENT, args: 'csv' },
+      text: `/${IMPLEMENT}`,
+      command: { name: IMPLEMENT, args: '' },
     } as never)) as { context?: string[] }
   ).context?.some(line => line.includes('integration branch')) === true
 

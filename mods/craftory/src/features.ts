@@ -736,6 +736,19 @@ export function promote(
   }
 }
 
+/**
+ * The spec a phase command's arguments name: by its ref (`csv`, `#44`) or, as a Local issue is
+ * handed to a skill, by its file path; a ticket names its spec. Undefined when they name neither.
+ */
+export function specNamedBy(args: string, issues: readonly Issue[]): Issue | undefined {
+  const word = args.trim().split(/\s+/)[0]?.replace(/^\.\//, '') ?? ''
+  if (word === '') return undefined
+  const ref = parseRef(word)
+  const named = issues.find(i => i.ref === ref || i.location === word)
+  const spec = named?.kind === 'ticket' ? issues.find(i => i.ref === named.parent) : named
+  return spec?.kind === 'spec' ? spec : undefined
+}
+
 export function enteredRecord(args: {
   issue: Pick<Issue, 'ref' | 'title' | 'kind'>
   phase: PhaseId
