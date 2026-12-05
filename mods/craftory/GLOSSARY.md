@@ -46,6 +46,10 @@ _Avoid_: Epic, project
 A Feature hidden from the switcher, the rail and the status line once Ship is done. Its record, Worktrees and Tickets are kept, and the pane's Flow tab lists it with an Unarchive button. New work on it, other than a retro, brings it back.
 _Avoid_: Closed, deleted, hidden
 
+**Active feature**:
+The Feature the rail, the pane, the gates and Spend are about. A session starts on the Feature whose Integration branch is checked out, else the one last made active in this repo, else the most recently touched unarchived one, else the newest draft. A phase command that names a Spec, or a Ticket of one, makes that Spec's Feature active, entered at the command's phase if it has no record; an active draft keeps a named Spec with no record, since it may be the draft's own. A Feature stays active after its Spec and every Ticket are done: only archiving, once Ship is done, moves the active one on.
+_Avoid_: Current feature, selected feature
+
 **Map**:
 A wayfinder effort for large work: a destination, the decisions made so far and the tickets still open. It sits before the Specs it produces, and a Feature may name one as its parent.
 _Avoid_: Roadmap, epic
