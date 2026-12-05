@@ -1,31 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
-import { featureJson, featureWorld, MATT, startSession, ticketFile } from './harness'
+import { doneCsv, featureWorld, MATT, newScan, startSession } from './harness'
 
 const IMPLEMENT = `${MATT}:implement-spec`
-
-/** `csv` is finished: its spec and every ticket are done, and it is the Feature remembered. */
-const doneCsv = {
-  '.craftory/features/csv.json': featureJson({
-    marks: {
-      align: { ranAt: '2026-10-20T10:00:00Z' },
-      spec: { ranAt: '2026-10-20T10:00:00Z' },
-      tickets: { ranAt: '2026-10-20T10:00:00Z' },
-      build: { ranAt: '2026-10-21T10:00:00Z' },
-    },
-  }),
-  '.scratch/csv/spec.md': '# Export invoices as CSV\n\nStatus: done\n',
-  '.scratch/csv/issues/01-button.md': '# 01: Export button\n\nStatus: done\n',
-  '.scratch/csv/issues/02-ledger.md': '# 02: Ledger tax\n\nStatus: done\n',
-  '.scratch/csv/issues/03-filter.md': '# 03: Date filter\n\nStatus: done\n',
-}
-
-/** A new spec, `scan`, specced and ticketed while `csv` stayed the remembered Feature. */
-const newScan = {
-  '.scratch/scan/spec.md':
-    '# Scan to stack\n\nStatus: ready-for-agent\n\n## Problem Statement\nx\n',
-  '.scratch/scan/issues/01-scan.md': ticketFile(1, 'Scan a repo'),
-}
 
 const onMain = (argv: readonly string[]) =>
   argv[0] === 'git' && argv[1] === 'branch' && argv[2] === '--show-current'

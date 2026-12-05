@@ -451,6 +451,33 @@ export const featureRepo = (tickets = true, feature = featureJson()): Record<str
   }),
 })
 
+/**
+ * Two Features for a test where a command names one that is not active: `csv` finished (its spec
+ * and every ticket done), and `scan`, a new spec with no record. `featureRepo` holds only `csv`, so
+ * a command naming it names the active Feature, and a test there cannot tell an argument followed
+ * from one ignored. Spread both into `files`, and remember `spec:csv`, to start from it.
+ */
+export const doneCsv = {
+  '.craftory/features/csv.json': featureJson({
+    marks: {
+      align: { ranAt: '2026-10-20T10:00:00Z' },
+      spec: { ranAt: '2026-10-20T10:00:00Z' },
+      tickets: { ranAt: '2026-10-20T10:00:00Z' },
+      build: { ranAt: '2026-10-21T10:00:00Z' },
+    },
+  }),
+  '.scratch/csv/spec.md': '# Export invoices as CSV\n\nStatus: done\n',
+  '.scratch/csv/issues/01-button.md': '# 01: Export button\n\nStatus: done\n',
+  '.scratch/csv/issues/02-ledger.md': '# 02: Ledger tax\n\nStatus: done\n',
+  '.scratch/csv/issues/03-filter.md': '# 03: Date filter\n\nStatus: done\n',
+}
+
+export const newScan = {
+  '.scratch/scan/spec.md':
+    '# Scan to stack\n\nStatus: ready-for-agent\n\n## Problem Statement\nx\n',
+  '.scratch/scan/issues/01-scan.md': ticketFile(1, 'Scan a repo'),
+}
+
 export const featureWorld = (on: On, options: WorldOptions = {}) =>
   world(on, {
     commands: mattCommands(...MATT_SKILLS),
